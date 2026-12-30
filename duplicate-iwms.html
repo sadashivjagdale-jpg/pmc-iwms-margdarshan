@@ -479,7 +479,7 @@ async function fetchJagsonsWorks() {
     if (firstKey) switchWork(firstKey);
     st.textContent = `✅ ${projs.length} कामे फोल्डरमध्ये सेव्ह झाली!`;
   } catch (err) {
-    st.textContent = '❌ त्रुटी: ' + err.message;
+    st.textContent = '⚠️ थेट जोडणी बंद आहे (Apps Script मध्ये Anyone परवानगी नाही). कृपया बॉक्स २ मधून Excel अपलोड करा!';
   }
 }
 
