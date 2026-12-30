@@ -162,7 +162,7 @@
             <th style="width:65px;">Unit</th>
             <th style="width:90px;">Rate (₹)</th>
             <th style="width:115px;">Amount (₹)</th>
-            <th class="no-print" style="width:125px;">Copy / Delete</th>
+            <th class="no-print" style="width:165px;">माप जोडा / Copy / Del</th>
           </tr>
         </thead>
         <tbody id="mbBody"></tbody>
@@ -635,7 +635,8 @@ function makeMbRowHtml(r = {no:'', desc:'', loc:'', n:1, l:'', b:'', h:'', unit:
     <td><input class="num" type="number" step="any" value="${r.rate}" oninput="recalc()"></td>
     <td class="calc-cell amt">₹0.00</td>
     <td class="no-print" style="text-align:center; white-space:nowrap;">
-      <button class="btn btn-blue btn-sm" onclick="copyRow(this)">📋 Copy</button>
+      <button class="btn btn-green btn-sm" title="याच आयटमच्या खाली नवीन माप (Chainage) जोडा" onclick="insertSubRowAfter(this)">➕ माप</button>
+      <button class="btn btn-blue btn-sm" onclick="copyRow(this)">📋</button>
       <button class="btn btn-red btn-sm" onclick="delRow(this)">🗑️</button>
     </td>`;
   return tr;
@@ -662,6 +663,22 @@ function makeExRowHtml(r = {no:'', desc:'', n:1, l:'', b:'', h:'', unit:'Nos', r
 }
 
 function addMbRow() { mbBody.appendChild(makeMbRowHtml()); recalc(); }
+function insertSubRowAfter(btn) {
+  const tr = btn.closest("tr");
+  const ins = tr.querySelectorAll("input");
+  const newRow = makeMbRowHtml({
+    no: ins[0].value,
+    desc: ins[1].value,
+    loc: "Ch. __ ते __ मी",
+    n: 1, l: "", b: "", h: "",
+    unit: ins[7].value,
+    rate: ins[8].value
+  });
+  tr.insertAdjacentElement("afterend", newRow);
+  newRow.querySelectorAll("input")[2].focus();
+  recalc();
+  showToast("➕ याच आयटमखाली नवीन माप (Chainage) ओळ जोडली!");
+}
 function addExRow() { exBody.appendChild(makeExRowHtml()); recalc(); }
 function delRow(btn) { btn.closest('tr').remove(); recalc(); }
 
