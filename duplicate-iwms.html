@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Duplicate IWMS — ऑटोमॅटिक बिल, सेव्ह फोल्डर व डाउनलोड</title>
+<title>Duplicate IWMS — 3rd & Final Bill (Tender, Prepaid, Current, Up-to-Date)</title>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
   * { box-sizing: border-box; font-family: 'Segoe UI', 'Noto Sans Devanagari', Arial, sans-serif; }
@@ -20,7 +20,7 @@
   .btn-teal { background: #0d9488; color: #fff; }
   .btn-red { background: #dc2626; color: #fff; }
   .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 6px; }
-  .wrap { max-width: 1320px; margin: 16px auto; padding: 0 14px 50px; }
+  .wrap { max-width: 1400px; margin: 16px auto; padding: 0 14px 50px; }
   .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); border-top: 5px solid #1e3a8a; }
   .card.teal { border-top-color: #0d9488; background: #f0fdfa; }
   .card.folder { border-top-color: #2563eb; background: #eff6ff; }
@@ -40,14 +40,16 @@
   .field label { display: block; font-size: 12px; font-weight: bold; color: #334155; margin-bottom: 4px; }
   .field input, .field select { width: 100%; padding: 8px 10px; border: 2px solid #cbd5e1; border-radius: 8px; background: #fef9c3; font-size: 13.5px; font-weight: 600; }
   .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; min-width: 900px; }
-  th, td { border: 1px solid #cbd5e1; padding: 6px; font-size: 13px; text-align: left; }
+  table { width: 100%; border-collapse: collapse; min-width: 950px; }
+  th, td { border: 1px solid #cbd5e1; padding: 5px 6px; font-size: 12.5px; text-align: left; }
   th { background: #1e3a8a; color: #fff; text-align: center; }
   .card.purple th { background: #6d28d9; }
   .card.amber th { background: #b45309; }
-  td input { width: 100%; padding: 5px 6px; border: 1px solid #cbd5e1; border-radius: 5px; background: #fef9c3; font-size: 13px; }
+  td input { width: 100%; padding: 4px 5px; border: 1px solid #cbd5e1; border-radius: 5px; background: #fef9c3; font-size: 12.5px; }
   td input.num { text-align: right; font-weight: bold; }
-  .calc-cell { background: #dcfce7; font-weight: bold; text-align: right; padding-right: 8px; white-space: nowrap; }
+  .calc-cell { background: #dcfce7; font-weight: bold; text-align: right; padding-right: 7px; white-space: nowrap; }
+  .pre-cell { background: #eff6ff; font-weight: bold; text-align: right; padding-right: 7px; white-space: nowrap; }
+  .cur-cell { background: #fef9c3; font-weight: bold; text-align: right; padding-right: 7px; white-space: nowrap; }
   .toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fef08a; padding: 12px 18px; border-radius: 10px; font-weight: bold; font-size: 14px; display: none; z-index: 99; box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
   .summary-pill { background: #dcfce7; border: 2px solid #16a34a; color: #14532d; padding: 7px 13px; border-radius: 10px; font-weight: bold; font-size: 14px; }
   .row-flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -58,8 +60,8 @@
 
 <div class="topbar">
   <div>
-    <h1>🛠️ Duplicate IWMS — ऑटोमॅटिक बिल, सेव्ह फोल्डर व डाउनलोड</h1>
-    <p>Work Order व Abstract अपलोड करा ➔ प्रत्येक कामाचा डेटा आपोआप त्या कामात सेव्ह होतो ➔ तयार बिल Excel डाउनलोड करा!</p>
+    <h1>🛠️ Duplicate IWMS — 3rd & Final Bill (Tender | Prepaid | Current | Up-to-Date)</h1>
+    <p>खऱ्या PMC बिलाप्रमाणे: <b>Tender Qty</b>, <b>Prepaid (1st+2nd RA)</b>, <b>Current (Hold/नवीन)</b> आणि <b>Up-to-Date</b> एकत्र पहा!</p>
   </div>
   <div class="top-actions">
     <button class="btn btn-green" onclick="saveCurrentWorkToFolder()">💾 हे काम फोल्डरमध्ये सेव्ह करा</button>
@@ -73,29 +75,26 @@
   <!-- 0. UPLOAD HUB -->
   <div class="card teal no-print">
     <div class="card-head">
-      <h2>📤 ०. Work Order व Abstract अपलोड करा (टाईप न करता ऑटोमॅटिक!)</h2>
+      <h2>📤 ०. Work Order व Abstract अपलोड करा</h2>
       <div class="row-flex">
         <label style="font-size:13px; font-weight:bold;">काम निवडा:</label>
         <select id="workPicker" style="padding:7px 10px; border-radius:8px; border:2px solid #0d9488; background:#fff; font-weight:bold; min-width:250px;" onchange="switchWork(this.value)">
-          <option value="">-- नवीन / अपलोड केलेले काम निवडा --</option>
+          <option value="">-- काम निवडा --</option>
         </select>
       </div>
     </div>
-
     <div class="upload-grid">
       <div class="up-box">
         <h3>📦 १. Work Order अपलोड (Single / Bulk Excel)</h3>
-        <p>वर्क ऑर्डर Excel अपलोड करा — सर्व कामे फोल्डरमध्ये आपोआप तयार होतील:</p>
+        <p>वर्क ऑर्डर Excel अपलोड करा — सर्व कामे फोल्डरमध्ये तयार होतील:</p>
         <input type="file" accept=".xlsx,.xls,.csv" onchange="handleBulkWorks(event)" style="width:100%; font-size:12px;">
         <button class="btn btn-blue btn-sm" style="margin-top:7px;" onclick="downloadSampleBulk()">⬇️ नमुना Work Order Excel</button>
       </div>
-
       <div class="up-box">
-        <h3>📄 २. Abstract / BOQ अपलोड (Auto-Match!)</h3>
-        <p>Abstract Excel अपलोड करा — सध्याच्या कामात (किंवा WO क्र. नुसार) आपोआप भरेल:</p>
+        <h3>📄 २. Abstract / BOQ अपलोड</h3>
+        <p>Abstract Excel अपलोड करा — सध्याच्या कामात आपोआप भरेल:</p>
         <input type="file" accept=".xlsx,.xls,.csv" onchange="handleSingleBoq(event)" style="width:100%; font-size:12px;">
       </div>
-
       <div class="up-box">
         <h3>➕ ३. Extra Sheet Excel / Work Order PDF</h3>
         <p>Extra Items Excel अपलोड करा किंवा Work Order PDF पहा:</p>
@@ -109,9 +108,9 @@
   <!-- 0B. SAVED BILLS FOLDER -->
   <div class="card folder no-print">
     <div class="card-head">
-      <h2>📁 सेव्ह केलेल्या बिलांचा फोल्डर (Saved Bills Folder — <span id="folderCount">0</span> कामे)</h2>
+      <h2>📁 सेव्ह केलेल्या बिलांचा फोल्डर (<span id="folderCount">0</span> कामे)</h2>
       <div class="row-flex">
-        <button class="btn btn-blue btn-sm" onclick="exportAllFolderBackup()">💾 संपूर्ण फोल्डर बॅकअप डाउनलोड (.json)</button>
+        <button class="btn btn-blue btn-sm" onclick="exportAllFolderBackup()">💾 फोल्डर बॅकअप (.json)</button>
         <label class="btn btn-teal btn-sm" style="cursor:pointer;">📂 बॅकअप परत आणा <input type="file" accept=".json" onchange="importFolderBackup(event)" style="display:none;"></label>
       </div>
     </div>
@@ -125,26 +124,26 @@
       <div class="summary-pill">या बिलाचे काम: <span id="billPctBadge">0.00%</span></div>
     </div>
     <div class="meta-grid">
-      <div class="field"><label>कामाचे नाव (Work Name)</label><input id="w_name" value="प्रभाग क्र. ___ मधील रस्ता / फुटपाथ दुरुस्ती" oninput="recalc()"></div>
-      <div class="field"><label>ठेकेदाराचे नाव (Contractor)</label><input id="w_contr" value="तुमच्या फर्मचे नाव" oninput="recalc()"></div>
-      <div class="field"><label>वर्क ऑर्डर क्र. (Work Order No.)</label><input id="w_wo" value="PMC/WO/2026/001" oninput="recalc()"></div>
-      <div class="field"><label>वर्क ऑर्डर तारीख (Work Date)</label><input id="w_date" type="date" value="2026-12-01" oninput="recalc()"></div>
+      <div class="field"><label>कामाचे नाव (Work Name)</label><input id="w_name" oninput="recalc()"></div>
+      <div class="field"><label>ठेकेदाराचे नाव (Contractor)</label><input id="w_contr" oninput="recalc()"></div>
+      <div class="field"><label>वर्क ऑर्डर क्र. (Work Order No.)</label><input id="w_wo" oninput="recalc()"></div>
+      <div class="field"><label>वर्क ऑर्डर तारीख (Work Date)</label><input id="w_date" type="date" oninput="recalc()"></div>
       <div class="field">
         <label>बिलाचा प्रकार (Bill Type)</label>
         <select id="w_billtype" onchange="recalc()">
-          <option>1st RA Bill</option><option>2nd RA Bill</option><option>3rd RA Bill</option><option>Final Bill</option>
+          <option>3rd & Final Bill</option><option>1st RA Bill</option><option>2nd RA Bill</option><option>Final Bill</option>
         </select>
       </div>
-      <div class="field"><label>बिल तारीख (Bill Date)</label><input id="w_billdate" type="date" value="2026-12-30" oninput="recalc()"></div>
-      <div class="field"><label>टेंडर एकूण रक्कम (Tender Value ₹)</label><input id="w_tval" type="number" value="500000" oninput="recalc()"></div>
-      <div class="field"><label>टेंडर % (Below असेल तर -5 लिहा)</label><input id="w_tpct" type="number" step="0.01" value="-5" oninput="recalc()"></div>
+      <div class="field"><label>बिल तारीख (Bill Date)</label><input id="w_billdate" type="date" oninput="recalc()"></div>
+      <div class="field"><label>टेंडर एकूण रक्कम (Tender Value ₹)</label><input id="w_tval" type="number" oninput="recalc()"></div>
+      <div class="field"><label>टेंडर % (Below असेल तर -10.3 लिहा)</label><input id="w_tpct" type="number" step="0.01" oninput="recalc()"></div>
     </div>
   </div>
 
-  <!-- 2. e-MB MEASUREMENTS -->
+  <!-- 2. e-MB CURRENT BILL MEASUREMENTS -->
   <div class="card green">
     <div class="card-head">
-      <h2>२. e-MB मोजमाप (BOQ Items — Copy-Paste साठी तयार)</h2>
+      <h2>२. या बिलाचे e-MB मोजमाप (Current Bill Measurements — इथे फक्त या बिलात घ्यायची/Hold मापे टाका!)</h2>
       <button class="btn btn-green no-print" onclick="addMbRow()">➕ नवीन ओळ जोडा</button>
     </div>
     <div class="table-wrap">
@@ -152,24 +151,24 @@
         <thead>
           <tr>
             <th style="width:55px;">BOQ क्र.</th>
-            <th style="width:220px;">कामाचा तपशील (Description)</th>
-            <th style="width:150px;">ठिकाण (Location)</th>
-            <th style="width:60px;">No.</th>
+            <th style="width:210px;">कामाचा तपशील (Description)</th>
+            <th style="width:190px;">ठिकाण / चेनेज / Narration</th>
+            <th style="width:55px;">No.</th>
             <th style="width:75px;">L (लांबी)</th>
-            <th style="width:75px;">B (रुंदी)</th>
-            <th style="width:75px;">H (उंची)</th>
-            <th style="width:95px;">एकूण Qty</th>
-            <th style="width:65px;">Unit</th>
-            <th style="width:90px;">Rate (₹)</th>
-            <th style="width:115px;">Amount (₹)</th>
-            <th class="no-print" style="width:165px;">माप जोडा / Copy / Del</th>
+            <th style="width:70px;">B (रुंदी)</th>
+            <th style="width:70px;">H (उंची)</th>
+            <th style="width:85px;">Current Qty</th>
+            <th style="width:60px;">Unit</th>
+            <th style="width:80px;">Rate (₹)</th>
+            <th style="width:105px;">Amount (₹)</th>
+            <th class="no-print" style="width:155px;">माप जोडा / Copy / Del</th>
           </tr>
         </thead>
         <tbody id="mbBody"></tbody>
         <tfoot>
-          <tr style="background:#15803d; color:#fff; font-weight:bold; font-size:15px;">
-            <td colspan="10" style="text-align:right; padding:10px;">एकूण BOQ कामाची रक्कम (Total BOQ Amount):</td>
-            <td id="mbTotal" style="text-align:right; padding:10px;">₹0.00</td>
+          <tr style="background:#15803d; color:#fff; font-weight:bold; font-size:14.5px;">
+            <td colspan="10" style="text-align:right; padding:9px;">या बिलाची एकूण BOQ रक्कम (Current Bill BOQ Amount):</td>
+            <td id="mbTotal" style="text-align:right; padding:9px;">₹0.00</td>
             <td class="no-print"></td>
           </tr>
         </tfoot>
@@ -180,31 +179,31 @@
   <!-- 3. EXTRA ITEMS -->
   <div class="card purple">
     <div class="card-head">
-      <h2>३. मंजूर Extra Items (जादा काम असल्यास)</h2>
+      <h2>३. Extra Items (या बिलात नवीन Extra Item असल्यास टाका)</h2>
       <button class="btn btn-purple no-print" onclick="addExRow()">➕ नवीन Extra Item जोडा</button>
     </div>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th style="width:70px;">EI क्र.</th>
-            <th style="width:260px;">Extra Item तपशील</th>
-            <th style="width:65px;">No.</th>
-            <th style="width:80px;">L</th>
-            <th style="width:80px;">B</th>
-            <th style="width:80px;">H</th>
-            <th style="width:100px;">एकूण Qty</th>
-            <th style="width:70px;">Unit</th>
-            <th style="width:95px;">दर (₹)</th>
-            <th style="width:120px;">Amount (₹)</th>
-            <th class="no-print" style="width:125px;">Copy / Delete</th>
+            <th style="width:65px;">EI क्र.</th>
+            <th style="width:240px;">Extra Item तपशील</th>
+            <th style="width:55px;">No.</th>
+            <th style="width:75px;">L</th>
+            <th style="width:75px;">B</th>
+            <th style="width:75px;">H</th>
+            <th style="width:90px;">Current Qty</th>
+            <th style="width:65px;">Unit</th>
+            <th style="width:85px;">दर (₹)</th>
+            <th style="width:110px;">Amount (₹)</th>
+            <th class="no-print" style="width:125px;">Copy / Del</th>
           </tr>
         </thead>
         <tbody id="exBody"></tbody>
         <tfoot>
-          <tr style="background:#6d28d9; color:#fff; font-weight:bold; font-size:15px;">
-            <td colspan="9" style="text-align:right; padding:10px;">एकूण Extra Item रक्कम:</td>
-            <td id="exTotal" style="text-align:right; padding:10px;">₹0.00</td>
+          <tr style="background:#6d28d9; color:#fff; font-weight:bold; font-size:14.5px;">
+            <td colspan="9" style="text-align:right; padding:9px;">या बिलाची एकूण Extra Item रक्कम:</td>
+            <td id="exTotal" style="text-align:right; padding:9px;">₹0.00</td>
             <td class="no-print"></td>
           </tr>
         </tfoot>
@@ -212,38 +211,38 @@
     </div>
   </div>
 
-  <!-- 4. ABSTRACT & TAXES -->
+  <!-- 4. FULL PMC ABSTRACT (TENDER | PREPAID | CURRENT | UP-TO-DATE) -->
   <div class="card amber">
     <div class="card-head">
-      <h2>४. बिल ॲबस्ट्रॅक्ट आणि टॅक्सेस (Bill Abstract & Taxes)</h2>
+      <h2>४. खरा PMC बिल ॲबस्ट्रॅक्ट (Tender Qty | Prepaid Qty | Current Qty | Up-to-Date Qty)</h2>
       <div class="row-flex no-print">
         <button class="btn btn-amber" onclick="copyAbstract()">📋 Abstract Copy करा</button>
-        <button class="btn btn-green" onclick="downloadCurrentBillExcel()">📥 तयार बिल Excel डाउनलोड करा</button>
+        <button class="btn btn-green" onclick="downloadCurrentBillExcel()">📥 पूर्ण Abstract Excel डाउनलोड करा</button>
       </div>
     </div>
+    <p style="margin:0 0 10px; font-size:13px; color:#475569;">
+      <b>टीप:</b> निळ्या रकान्यात <b>Prepaid (1st + 2nd RA मिळून मिळालेली क्वांटिटी)</b> आधीच भरलेली आहे. वरच्या टेबलमध्ये तुम्ही जी मापे टाकाल ती <b>Current (C)</b> मध्ये आपोआप येतील, नसेल तर <b>0.00</b> राहील!
+    </p>
     <div class="table-wrap">
-      <table style="min-width:650px;">
+      <table style="min-width:1180px;">
         <thead>
-          <tr><th>तपशील (Particulars)</th><th style="width:130px;">टक्के / रक्कम</th><th style="width:180px;">चालू बिल (₹)</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>१. एकूण BOQ कामाची रक्कम</td><td style="text-align:center;">-</td><td class="calc-cell" id="a_boq"></td></tr>
-          <tr><td>२. टेंडर % (Below / Above)</td><td style="text-align:center;" id="a_tpct_lbl">-5%</td><td class="calc-cell" id="a_tend"></td></tr>
-          <tr><td>३. एकूण मंजूर Extra Items</td><td style="text-align:center;">-</td><td class="calc-cell" id="a_extra"></td></tr>
-          <tr style="background:#dbeafe; font-weight:bold;"><td>४. कामाची निव्वळ रक्कम (Net Work Value)</td><td style="text-align:center;" id="a_billpct">0%</td><td class="calc-cell" style="background:#dbeafe;" id="a_netw"></td></tr>
-          <tr><td>५. अधिक (+): GST</td><td><input id="t_gst" class="num" type="number" value="18" oninput="recalc()"> %</td><td class="calc-cell" id="a_gst"></td></tr>
-          <tr style="background:#1e3a8a; color:#fff; font-weight:bold;"><td>६. एकूण बिल रक्कम (GROSS BILL WITH GST)</td><td style="text-align:center;">-</td><td id="a_gross" style="text-align:right; padding-right:8px;"></td></tr>
-          <tr style="background:#fef2f2;"><td>७. वजा (-): Security Deposit (SD)</td><td><input id="t_sd" class="num" type="number" value="5" oninput="recalc()"> %</td><td class="calc-cell" style="background:#fee2e2;" id="a_sd"></td></tr>
-          <tr style="background:#fef2f2;"><td>८. वजा (-): Labour Cess (कामगार उपकर)</td><td><input id="t_cess" class="num" type="number" value="1" oninput="recalc()"> %</td><td class="calc-cell" style="background:#fee2e2;" id="a_cess"></td></tr>
-          <tr style="background:#fef2f2;"><td>९. वजा (-): Income Tax TDS</td><td><input id="t_ittds" class="num" type="number" value="2" oninput="recalc()"> %</td><td class="calc-cell" style="background:#fee2e2;" id="a_ittds"></td></tr>
-          <tr style="background:#fef2f2;"><td>१०. वजा (-): GST TDS</td><td><input id="t_gtds" class="num" type="number" value="2" oninput="recalc()"> %</td><td class="calc-cell" style="background:#fee2e2;" id="a_gtds"></td></tr>
-          <tr style="background:#fef2f2;"><td>११. वजा (-): रॉयल्टी कपात (असल्यास ₹ टाका)</td><td><input id="t_roy" class="num" type="number" value="0" oninput="recalc()"></td><td class="calc-cell" style="background:#fee2e2;" id="a_roy"></td></tr>
-          <tr style="background:#fef2f2;"><td>१२. वजा (-): विमा / टेस्टिंग कपात (असल्यास ₹ टाका)</td><td><input id="t_ins" class="num" type="number" value="0" oninput="recalc()"></td><td class="calc-cell" style="background:#fee2e2;" id="a_ins"></td></tr>
-          <tr style="background:#15803d; color:#fff; font-weight:bold; font-size:17px;">
-            <td colspan="2" style="text-align:right; padding:12px;">तुमच्या बँकेत येणारी निव्वळ रक्कम (NET PAYABLE):</td>
-            <td id="a_netpay" style="text-align:right; padding:12px;"></td>
+          <tr>
+            <th style="width:45px;">क्र.</th>
+            <th style="width:230px;">आयटमचे नाव (Description)</th>
+            <th style="width:55px;">Unit</th>
+            <th style="width:75px;">Rate (₹)</th>
+            <th style="width:80px;">Tender Qty (T)</th>
+            <th style="width:85px;">Prepaid Qty (P)</th>
+            <th style="width:85px;">Current Qty (C)</th>
+            <th style="width:90px;">Up-to-Date (P+C)</th>
+            <th style="width:105px;">Tender Amt (₹)</th>
+            <th style="width:105px;">Prepaid Amt (₹)</th>
+            <th style="width:105px;">Current Amt (₹)</th>
+            <th style="width:110px;">Up-to-Date Amt (₹)</th>
           </tr>
-        </tbody>
+        </thead>
+        <tbody id="absBody"></tbody>
+        <tbody id="absSummaryBody"></tbody>
       </table>
     </div>
   </div>
@@ -252,22 +251,63 @@
 <div id="toast" class="toast"></div>
 
 <script>
-const JAGSONS_API = "https://script.google.com/macros/s/AKfycby58D7pVxzi1pHlsThtHyxi-RghkIAlT9nB1Z4pYab1ESFomLmGIErjvImEOImOL8gSgg/exec";
-
-const GMAIL_PRELOAD = {"WO-332 (153-2018)": {"meta": {"w_name": "पोतदार इंटरनॅशनल स्कुल ते नवले पुला पर्यंत व आंबेगाव हद्दीवरील वडगाव ते कात्रज चौकापर्यंत सर्व्हिस रस्ते विकसित करणे.", "w_contr": "मे. जॅगसन्स बिल्डकॉन", "w_wo": "WO-332 (153-2018)", "w_date": "2019-02-28", "w_billtype": "1st RA Bill", "w_billdate": "2026-12-30", "w_tval": "8904631", "w_tpct": "-10.3", "t_gst": "18", "t_sd": "5", "t_cess": "1", "t_ittds": "2", "t_gtds": "2", "t_roy": "0", "t_ins": "0"}, "mb": [{"no": "1", "desc": "Excavation for roadway in earth, soil of all sorts, sand, gravel or soft murum (MORTH 301)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 2317.0, "b": "", "h": "", "unit": "Cu.M", "rate": 71.0}, {"no": "2", "desc": "Excavation for roadway in hard murum including dressing section (MORTH 301)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 540.0, "b": "", "h": "", "unit": "Cu.M", "rate": 67.0}, {"no": "3", "desc": "Construction of granular sub-base (GSB) close graded Material (MORTH 401)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 2143.0, "b": "", "h": "", "unit": "Cu.M", "rate": 1766.0}, {"no": "4", "desc": "Brooming the W.B.M. surface by wire Brushes (MORTH 404)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 9555.0, "b": "", "h": "", "unit": "Sq.m", "rate": 12.0}, {"no": "5", "desc": "Prime coat with bitumen emulsion @ 0.60 kg/sqm (MORTH 502)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 4762.0, "b": "", "h": "", "unit": "Sq.m", "rate": 18.0}, {"no": "6", "desc": "Tack coat on prepared surface @ 2.5 kg/10 sqm VG-30 (MORTH 503)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 4837.0, "b": "", "h": "", "unit": "Sq.m", "rate": 8.0}, {"no": "7", "desc": "DENSE BITUMINOUS MACADAM (DBM) VG-30 @ 4.50%, 76-100 mm (MORTH 505)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 357.0, "b": "", "h": "", "unit": "Cu.M", "rate": 5804.0}, {"no": "8", "desc": "BITUMINOUS CONCRETE (BC) VG-30 @ 6.2%, 50 mm (MORTH 507)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 238.0, "b": "", "h": "", "unit": "Cu.M", "rate": 7538.0}, {"no": "9", "desc": "Precast interlocking concrete paving blocks 80mm M-40 grade (MORTH 410.3.6)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 22.0, "b": "", "h": "", "unit": "Sq.m", "rate": 772.0}, {"no": "10", "desc": "Road Marking with Hot Applied Thermoplastic Compound 2.5 mm (IRC:35)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 127.0, "b": "", "h": "", "unit": "Sq.m", "rate": 520.0}, {"no": "11", "desc": "Mandatory/Regulatory circular sign board 600 mm Type XI (IRC:67-2012)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 2.0, "b": "", "h": "", "unit": "Per No", "rate": 3707.0}, {"no": "12", "desc": "Cautionary/Warning sign boards Triangle 600 mm Type IV HIP (IRC:67-2012)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 4.0, "b": "", "h": "", "unit": "Per No", "rate": 2672.0}, {"no": "13", "desc": "Retro-reflectorised informatory sign board < 0.9 sqm (MORTH 801)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 8.0, "b": "", "h": "", "unit": "Sq.m", "rate": 6578.0}, {"no": "14", "desc": "खोदाईतून निघालेली माती, मुरूम इत्यादी वाहतूक करणे (म.न.पा. कोठीपर्यंत)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 2857.0, "b": "", "h": "", "unit": "Cu.M", "rate": 162.0}, {"no": "15", "desc": "मॅनहोल चेंबर रस्त्याच्या समपातळीत बांधणे व कव्हर्स उचलणे", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 4.0, "b": "", "h": "", "unit": "Per No", "rate": 1558.0}, {"no": "16", "desc": "53 cms Dia Round composite Resin Manhole cover & frame D-400 (40 MT)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 2.0, "b": "", "h": "", "unit": "Per No", "rate": 7150.0}, {"no": "17.1", "desc": "Composite Resin Storm water drain gully gratings C-250 (900 x 600 mm)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 3.0, "b": "", "h": "", "unit": "Per No", "rate": 10000.0}, {"no": "17.2", "desc": "Composite Resin Storm water drain gully gratings C-250 (900 x 900 mm)", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 3.0, "b": "", "h": "", "unit": "Per No", "rate": 13500.0}, {"no": "18", "desc": "Cast in situ/Ready Mix cement concrete M-20 for bed/foundation blocks", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 6.0, "b": "", "h": "", "unit": "Cu.M", "rate": 4573.0}, {"no": "19", "desc": "Cast in situ/Ready Mix cement concrete M-15 for coping to plinth/parapet", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 7.0, "b": "", "h": "", "unit": "Cu.M", "rate": 4304.0}, {"no": "20", "desc": "Second class Burnt Brick masonry in cement mortar 1:6 in plinth", "loc": "सर्व्हिस रोड (वडगाव-कात्रज)", "n": 1, "l": 10.0, "b": "", "h": "", "unit": "Cu.M", "rate": 4908.0}], "ex": [], "netPay": "₹0.00", "billPct": "100.00%"}, "WO-332 (Final Bill Hold)": {"meta": {"w_name": "पोतदार इंटरनॅशनल स्कुल ते नवले पुला पर्यंत व आंबेगाव हद्दीवरील वडगाव ते कात्रज चौकापर्यंत सर्व्हिस रस्ते विकसित करणे. (Final Bill - Hold Release)", "w_contr": "मे. जॅगसन्स बिल्डकॉन", "w_wo": "WO-332 (Final Bill Hold)", "w_date": "2019-02-28", "w_billtype": "Final Bill", "w_billdate": "2026-12-30", "w_tval": "8904631", "w_tpct": "-10.3", "t_gst": "18", "t_sd": "5", "t_cess": "1", "t_ittds": "2", "t_gtds": "2", "t_roy": "0", "t_ins": "0"}, "mb": [{"no": "8", "desc": "BITUMINOUS CONCRETE (BC) VG-30 @ 6.2%, 50 mm (MORTH 507)", "loc": "2nd RA Hold Balance (Within BOQ 238 - Paid 126.32 = 111.68 Cu.M) Ref: AB 988 Dt 15/06/2020", "n": 1, "l": 111.68, "b": "", "h": "", "unit": "Cu.M", "rate": 7538}, {"no": "8 (Excess)", "desc": "BITUMINOUS CONCRETE (BC) VG-30 — Excess Hold Qty (Needs JE/AE Excess Approval)", "loc": "Remaining 2nd RA Hold Qty (192.402 - 111.68 = 80.722 Cu.M) Ref: AB 988 Dt 15/06/2020", "n": 1, "l": 80.722, "b": "", "h": "", "unit": "Cu.M", "rate": 7538}], "ex": [], "netPay": "₹0.00", "billPct": "0.00%"}};
-
-const FOLDER_KEY = 'pmc_iwms_saved_folder_v1';
-let savedFolder = {}; // keyed by WO No (or work key)
+const FOLDER_KEY = 'pmc_iwms_saved_folder_v2';
+let savedFolder = {};
 let activeWorkKey = '';
 
-const sampleMb = [
-  {no:'1', desc:'Excavation for road / trench', loc:'गल्ली क्र. १ ते २', n:1, l:20, b:2, h:0.5, unit:'Cum', rate:350},
-  {no:'2', desc:'Providing & laying PCC 1:4:8', loc:'चेंबर जवळ', n:1, l:10, b:1.5, h:0.1, unit:'Cum', rate:4500},
-  {no:'3', desc:'Fixing Interlocking Paver Blocks', loc:'फुटपाथ डावी बाजू', n:2, l:15, b:1.5, h:'', unit:'Sqm', rate:750}
+const WO332_BASE_ITEMS = [
+  {no:"1", desc:"Excavation for roadway in earth, soil (MORTH 301)", unit:"Cu.M", rate:71, tQty:2317, pQty:1320.52},
+  {no:"2", desc:"Excavation for roadway in hard murum (MORTH 301)", unit:"Cu.M", rate:67, tQty:540, pQty:158.40},
+  {no:"3", desc:"Construction of granular sub-base GSB (MORTH 401)", unit:"Cu.M", rate:1766, tQty:2143, pQty:1091.44},
+  {no:"4", desc:"Brooming the W.B.M. surface (MORTH 404)", unit:"Sq.m", rate:12, tQty:9555, pQty:0},
+  {no:"5", desc:"Prime coat with bitumen emulsion (MORTH 502)", unit:"Sq.m", rate:18, tQty:4762, pQty:2294.00},
+  {no:"6", desc:"Tack coat VG-30 bitumen (MORTH 503)", unit:"Sq.m", rate:8, tQty:4837, pQty:4588.00},
+  {no:"7", desc:"DENSE BITUMINOUS MACADAM (DBM) (MORTH 505)", unit:"Cu.M", rate:5804, tQty:357, pQty:166.96},
+  {no:"8", desc:"BITUMINOUS CONCRETE (BC) (MORTH 507)", unit:"Cu.M", rate:7538, tQty:238, pQty:126.32},
+  {no:"9", desc:"Precast interlocking concrete paving blocks 80mm", unit:"Sq.m", rate:772, tQty:22, pQty:0},
+  {no:"10", desc:"Road Marking Hot Applied Thermoplastic Paint", unit:"Sq.m", rate:520, tQty:127, pQty:0},
+  {no:"11", desc:"Mandatory/Regulatory circular sign board 600mm", unit:"Per No", rate:3707, tQty:2, pQty:0},
+  {no:"12", desc:"Cautionary/Warning sign boards Triangle 600mm", unit:"Per No", rate:2672, tQty:4, pQty:0},
+  {no:"13", desc:"Retro-reflectorised informatory sign board", unit:"Sq.m", rate:6578, tQty:8, pQty:0},
+  {no:"14", desc:"खोदाईतून निघालेली माती, मुरूम वाहतूक करणे", unit:"Cu.M", rate:162, tQty:2857, pQty:1478.92},
+  {no:"15", desc:"मॅनहोल चेंबर रस्त्याच्या समपातळीत बांधणे व कव्हर्स उचलणे", unit:"Per No", rate:1558, tQty:4, pQty:7.00},
+  {no:"16", desc:"53 cms Dia Round composite Resin Manhole cover D-400", unit:"Per No", rate:7150, tQty:2, pQty:0},
+  {no:"17.1", desc:"Composite Resin Storm water drain gully gratings 900x600", unit:"Per No", rate:10000, tQty:3, pQty:0},
+  {no:"17.2", desc:"Composite Resin Storm water drain gully gratings 900x900", unit:"Per No", rate:13500, tQty:3, pQty:0},
+  {no:"18", desc:"Cast in situ/RMC concrete M-20 for bed blocks", unit:"Cu.M", rate:4573, tQty:6, pQty:0},
+  {no:"19", desc:"Cast in situ/RMC concrete M-15 for coping", unit:"Cu.M", rate:4304, tQty:7, pQty:0},
+  {no:"20", desc:"Second class Burnt Brick masonry 1:6 in plinth", unit:"Cu.M", rate:4908, tQty:10, pQty:0}
 ];
-const sampleEx = [
-  {no:'EI-1', desc:'जुने चेंबर दुरुस्ती (JE मंजूर)', n:2, l:'', b:'', h:'', unit:'Nos', rate:3500}
+
+const WO332_PREPAID_EXTRA = [
+  {no:"EI-1", desc:"PROVIDING 600 MM NP-3 PIPE", unit:"Rmt", rate:1394, tQty:0, pQty:150},
+  {no:"EI-2", desc:"LAYING 600 MM NP-3 PIPE", unit:"Rmt", rate:669, tQty:0, pQty:150},
+  {no:"EI-3", desc:"PROVIDING DUMPERS", unit:"Nos", rate:513, tQty:0, pQty:150},
+  {no:"EI-4", desc:"PROVIDING JCB", unit:"Hrs", rate:675, tQty:0, pQty:30},
+  {no:"EI-5", desc:"PROVIDING LABOURS", unit:"Nos", rate:500, tQty:0, pQty:36}
 ];
+
+const GMAIL_PRELOAD = {
+  "WO-332 (3rd & Final Bill)": {
+    meta: {
+      w_name: "पोतदार इंटरनॅशनल स्कुल ते नवले पुला पर्यंत व आंबेगाव हद्दीवरील वडगाव ते कात्रज चौकापर्यंत सर्व्हिस रस्ते विकसित करणे.",
+      w_contr: "मे. जॅगसन्स बिल्डकॉन",
+      w_wo: "WO-332 (3rd & Final Bill)",
+      w_date: "2019-02-28",
+      w_billtype: "3rd & Final Bill",
+      w_billdate: "2026-12-30",
+      w_tval: "8904631",
+      w_tpct: "-10.3",
+      t_gst: "18", t_sd: "5", t_cess: "1", t_ittds: "2", t_gtds: "2", t_roy: "0", t_ins: "0"
+    },
+    mb: [
+      {no:"8", desc:"BITUMINOUS CONCRETE (BC) (MORTH 507)", loc:"2nd RA Hold Balance (BOQ 238 - Paid 126.32 = 111.68 Cu.M) Ref: AB 988 Dt 15/06/2020", n:1, l:111.68, b:"", h:"", unit:"Cu.M", rate:7538}
+    ],
+    ex: [],
+    absItems: WO332_BASE_ITEMS,
+    absExtra: WO332_PREPAID_EXTRA
+  }
+};
 
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -275,16 +315,14 @@ function showToast(msg) {
   t.style.display = 'block';
   setTimeout(() => t.style.display = 'none', 2800);
 }
-
 function fmt(n) { return '₹' + n.toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2}); }
-
+function numF(n) { return Number(n||0).toFixed(2); }
 function qtyVal(n, l, b, h) {
   if ([n,l,b,h].every(v => v === '' || v === null || isNaN(Number(v)))) return 0;
   const v = x => (x === '' || x === null || isNaN(Number(x))) ? 1 : Number(x);
   return v(n) * v(l) * v(b) * v(h);
 }
 
-// ===== Saved Folder Management =====
 function getCurrentPayload() {
   const mb = [...document.querySelectorAll('#mbBody tr')].map(tr => {
     const i = tr.querySelectorAll('input');
@@ -294,13 +332,20 @@ function getCurrentPayload() {
     const i = tr.querySelectorAll('input');
     return {no:i[0].value, desc:i[1].value, n:i[2].value, l:i[3].value, b:i[4].value, h:i[5].value, unit:i[6].value, rate:i[7].value};
   });
+  const curWork = savedFolder[activeWorkKey] || {};
   const meta = {
     w_name:w_name.value, w_contr:w_contr.value, w_wo:w_wo.value.trim() || 'PMC-WORK-1',
     w_date:w_date.value, w_billtype:w_billtype.value, w_billdate:w_billdate.value,
     w_tval:w_tval.value, w_tpct:w_tpct.value,
     t_gst:t_gst.value, t_sd:t_sd.value, t_cess:t_cess.value, t_ittds:t_ittds.value, t_gtds:t_gtds.value, t_roy:t_roy.value, t_ins:t_ins.value
   };
-  return { meta, mb, ex, netPay: a_netpay.textContent, billPct: billPctBadge.textContent, updatedAt: new Date().toLocaleString('en-IN') };
+  return {
+    meta, mb, ex,
+    absItems: curWork.absItems || WO332_BASE_ITEMS,
+    absExtra: curWork.absExtra || WO332_PREPAID_EXTRA,
+    netPay: document.getElementById('sum_netpay') ? document.getElementById('sum_netpay').textContent : '₹0.00',
+    billPct: billPctBadge.textContent
+  };
 }
 
 function saveCurrentWorkToFolder(silent=false) {
@@ -319,12 +364,11 @@ function switchWork(key) {
   const d = savedFolder[key];
   if (d.meta) Object.keys(d.meta).forEach(k => { if (document.getElementById(k)) document.getElementById(k).value = d.meta[k]; });
   mbBody.innerHTML = '';
-  (d.mb && d.mb.length ? d.mb : [{no:'1', desc:'', loc:'', n:1, l:'', b:'', h:'', unit:'Cum', rate:0}]).forEach(r => mbBody.appendChild(makeMbRowHtml(r)));
+  (d.mb || []).forEach(r => mbBody.appendChild(makeMbRowHtml(r)));
   exBody.innerHTML = '';
-  (d.ex && d.ex.length ? d.ex : []).forEach(r => exBody.appendChild(makeExRowHtml(r)));
+  (d.ex || []).forEach(r => exBody.appendChild(makeExRowHtml(r)));
   recalc(true);
   renderFolderUI();
-  showToast(`📂 '${key}' काम उघडले!`);
 }
 
 function deleteFromFolder(key) {
@@ -338,10 +382,9 @@ function renderFolderUI() {
   const keys = Object.keys(savedFolder);
   document.getElementById('folderCount').textContent = keys.length;
   const sel = document.getElementById('workPicker');
-  sel.innerHTML = '<option value="">-- काम निवडा (' + keys.length + ' कामे फोल्डरमध्ये) --</option>';
+  sel.innerHTML = '';
   const grid = document.getElementById('folderGrid');
   grid.innerHTML = '';
-
   keys.forEach(k => {
     const item = savedFolder[k];
     const opt = document.createElement('option');
@@ -355,7 +398,7 @@ function renderFolderUI() {
     div.innerHTML = `
       <div>
         <div style="font-weight:bold; color:#1e3a8a; font-size:14px;">📁 ${k}</div>
-        <div style="font-size:13px; color:#334155; margin-top:2px;">${item.meta.w_name || ''}</div>
+        <div style="font-size:12.5px; color:#334155; margin-top:2px;">${item.meta.w_name || ''}</div>
         <div style="font-size:12px; color:#15803d; font-weight:bold; margin-top:4px;">${item.meta.w_billtype || ''} | ${item.billPct || '0%'} | ${item.netPay || '₹0.00'}</div>
       </div>
       <div class="row-flex">
@@ -367,260 +410,7 @@ function renderFolderUI() {
   });
 }
 
-// ===== Download Current Bill as Real Multi-Sheet Excel =====
-function downloadCurrentBillExcel() {
-  const p = getCurrentPayload();
-  const wb = XLSX.utils.book_new();
-
-  // Sheet 1: Work Info + e-MB
-  const mbData = [
-    ["Work Name", p.meta.w_name, "Work Order No", p.meta.w_wo, "Work Date", p.meta.w_date],
-    ["Contractor", p.meta.w_contr, "Bill Type", p.meta.w_billtype, "Bill Date", p.meta.w_billdate],
-    ["Tender Value", Number(p.meta.w_tval)||0, "Tender %", Number(p.meta.w_tpct)||0, "Bill %", p.billPct],
-    [],
-    ["BOQ No", "Description", "Location", "No", "L", "B", "H", "Total Qty", "Unit", "Rate", "Amount"]
-  ];
-  p.mb.forEach(r => {
-    const q = qtyVal(r.n, r.l, r.b, r.h);
-    const a = q * (Number(r.rate)||0);
-    mbData.push([r.no, r.desc, r.loc, Number(r.n)||0, Number(r.l)||0, Number(r.b)||0, Number(r.h)||0, Number(q.toFixed(2)), r.unit, Number(r.rate)||0, Number(a.toFixed(2))]);
-  });
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mbData), "e-MB_Measurements");
-
-  // Sheet 2: Extra Items
-  const exData = [["EI No", "Description", "No", "L", "B", "H", "Total Qty", "Unit", "Rate", "Amount"]];
-  p.ex.forEach(r => {
-    const q = qtyVal(r.n, r.l, r.b, r.h);
-    const a = q * (Number(r.rate)||0);
-    exData.push([r.no, r.desc, Number(r.n)||0, Number(r.l)||0, Number(r.b)||0, Number(r.h)||0, Number(q.toFixed(2)), r.unit, Number(r.rate)||0, Number(a.toFixed(2))]);
-  });
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(exData), "Extra_Items");
-
-  // Sheet 3: Abstract & Taxes
-  const absData = [
-    ["Particulars", "Rate / %", "Amount"],
-    ["Total BOQ Work Done", "-", a_boq.textContent],
-    ["Tender %", a_tpct_lbl.textContent, a_tend.textContent],
-    ["Extra Items", "-", a_extra.textContent],
-    ["Net Work Value", a_billpct.textContent, a_netw.textContent],
-    ["GST (+)", p.meta.t_gst + "%", a_gst.textContent],
-    ["GROSS BILL WITH GST", "-", a_gross.textContent],
-    ["SD (-)", p.meta.t_sd + "%", a_sd.textContent],
-    ["Labour Cess (-)", p.meta.t_cess + "%", a_cess.textContent],
-    ["Income Tax TDS (-)", p.meta.t_ittds + "%", a_ittds.textContent],
-    ["GST TDS (-)", p.meta.t_gtds + "%", a_gtds.textContent],
-    ["Royalty (-)", "-", a_roy.textContent],
-    ["Insurance / Testing (-)", "-", a_ins.textContent],
-    ["NET PAYABLE", "-", a_netpay.textContent]
-  ];
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(absData), "Bill_Abstract_Taxes");
-
-  const safeName = (p.meta.w_wo || 'PMC_Bill').replace(/[^a-zA-Z0-9_-]/g, '_');
-  XLSX.writeFile(wb, `${safeName}_${p.meta.w_billtype.replace(/\s+/g,'_')}.xlsx`);
-  showToast(`📥 '${safeName}.xlsx' डाउनलोड झाले!`);
-}
-
-function exportAllFolderBackup() {
-  const blob = new Blob([JSON.stringify(savedFolder, null, 2)], {type: 'application/json'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `PMC_IWMS_Folder_Backup_${new Date().toISOString().slice(0,10)}.json`;
-  a.click();
-  showToast('💾 संपूर्ण फोल्डर बॅकअप डाउनलोड झाला!');
-}
-
-function importFolderBackup(ev) {
-  const f = ev.target.files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = e => {
-    try {
-      const data = JSON.parse(e.target.result);
-      Object.assign(savedFolder, data);
-      const first = Object.keys(savedFolder)[0];
-      if (first) switchWork(first);
-      showToast('✅ फोल्डर बॅकअप परत आला!');
-    } catch(err) { alert('चुकीची बॅकअप फाईल!'); }
-  };
-  r.readAsText(f);
-}
-
-// ===== 1. Jagsons Smart Site Fetch =====
-async function fetchJagsonsWorks() {
-  const pin = document.getElementById('jsPin').value.trim();
-  const st = document.getElementById('jsStatus');
-  if (!pin) { st.textContent = '⚠️ आधी तुमचा PIN टाका!'; return; }
-  st.textContent = '⏳ Jagsons Smart Site मधून कामे आणत आहे...';
-  try {
-    const res = await fetch(JAGSONS_API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'projects', pin })
-    });
-    const data = await res.json();
-    if (!data.ok) throw new Error(data.error || 'PIN चुकीचा आहे');
-    const projs = data.projects || [];
-    projs.forEach((p, idx) => {
-      const key = (p.code || p.id || ('JS-' + (idx+1))).trim();
-      if (!savedFolder[key]) {
-        savedFolder[key] = {
-          meta: { w_name: p.name||'', w_contr: w_contr.value, w_wo: key, w_date: w_date.value, w_billtype: '1st RA Bill', w_billdate: w_billdate.value, w_tval: 500000, w_tpct: -5, t_gst:18, t_sd:5, t_cess:1, t_ittds:2, t_gtds:2, t_roy:0, t_ins:0 },
-          mb: [], ex: [], netPay: '₹0.00', billPct: '0.00%'
-        };
-      }
-    });
-    const firstKey = projs[0] ? (projs[0].code || projs[0].id || 'JS-1').trim() : '';
-    if (firstKey) switchWork(firstKey);
-    st.textContent = `✅ ${projs.length} कामे फोल्डरमध्ये सेव्ह झाली!`;
-  } catch (err) {
-    st.textContent = '⚠️ थेट जोडणी बंद आहे (Apps Script मध्ये Anyone परवानगी नाही). कृपया बॉक्स २ मधून Excel अपलोड करा!';
-  }
-}
-
-// ===== 2. Excel Readers (SheetJS) =====
-function readExcelRows(file, cb) {
-  const reader = new FileReader();
-  reader.onload = e => {
-    const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    cb(XLSX.utils.sheet_to_json(ws, { defval: '' }));
-  };
-  reader.readAsArrayBuffer(file);
-}
-
-function pick(row, keys, def='') {
-  for (const k of Object.keys(row)) {
-    const kl = k.toLowerCase().trim();
-    if (keys.some(x => kl.includes(x))) return row[k];
-  }
-  return def;
-}
-
-function handleBulkWorks(ev) {
-  const f = ev.target.files[0]; if (!f) return;
-  readExcelRows(f, rows => {
-    let count = 0, firstKey = '';
-    rows.forEach((r, idx) => {
-      const name = pick(r, ['work name', 'work', 'कामाचे नाव', 'project', 'name']);
-      const wo = String(pick(r, ['work order', 'wo', 'वर्क ऑर्डर', 'code', 'tender'], 'WO-' + (idx+1))).trim();
-      if (!name && !wo) return;
-      if (!firstKey) firstKey = wo;
-      const existing = savedFolder[wo] || { mb: [], ex: [] };
-      savedFolder[wo] = {
-        meta: {
-          w_name: name || (existing.meta && existing.meta.w_name) || '',
-          w_contr: pick(r, ['contractor', 'ठेकेदार'], w_contr.value),
-          w_wo: wo,
-          w_date: String(pick(r, ['date', 'तारीख', 'वर्क डेट'], w_date.value)).slice(0,10),
-          w_billtype: pick(r, ['bill type', 'बिल प्रकार'], '1st RA Bill'),
-          w_billdate: w_billdate.value,
-          w_tval: Number(pick(r, ['tender value', 'amount', 'रक्कम', 'estimate'], 500000)) || 500000,
-          w_tpct: Number(pick(r, ['%', 'percent', 'टक्के'], -5)) || 0,
-          t_gst:18, t_sd:5, t_cess:1, t_ittds:2, t_gtds:2, t_roy:0, t_ins:0
-        },
-        mb: existing.mb || [], ex: existing.ex || [], netPay: existing.netPay || '₹0.00', billPct: existing.billPct || '0.00%'
-      };
-      count++;
-    });
-    if (firstKey) switchWork(firstKey);
-    showToast(`✅ ${count} Work Orders फोल्डरमध्ये सेव्ह झाले!`);
-  });
-}
-
-function handleSingleBoq(ev) {
-  const f = ev.target.files[0]; if (!f) return;
-  readExcelRows(f, rows => {
-    // Check if rows have Work Order No column for auto-matching across multiple works!
-    const hasWoCol = rows.length && Object.keys(rows[0]).some(k => ['work order', 'wo', 'वर्क ऑर्डर'].some(x => k.toLowerCase().includes(x)));
-    if (hasWoCol) {
-      const grouped = {};
-      rows.forEach((r, i) => {
-        const wo = String(pick(r, ['work order', 'wo', 'वर्क ऑर्डर'])).trim() || w_wo.value;
-        if (!grouped[wo]) grouped[wo] = [];
-        const item = {
-          no: pick(r, ['boq', 'item no', 'sr', 'क्र'], i + 1),
-          desc: pick(r, ['desc', 'particular', 'तपशील', 'item']),
-          loc: pick(r, ['loc', 'ठिकाण', 'site'], ''),
-          n: pick(r, ['no', 'nos', 'नग'], 1),
-          l: pick(r, ['length', 'लांबी', 'l'], ''),
-          b: pick(r, ['breadth', 'width', 'रुंदी', 'b'], ''),
-          h: pick(r, ['height', 'depth', 'उंची', 'खोली', 'h'], ''),
-          unit: pick(r, ['unit', 'युनिट'], 'Cum'),
-          rate: pick(r, ['rate', 'दर'], 0)
-        };
-        if (item.desc) grouped[wo].push(item);
-      });
-      Object.keys(grouped).forEach(wo => {
-        if (!savedFolder[wo]) savedFolder[wo] = getCurrentPayload();
-        savedFolder[wo].meta.w_wo = wo;
-        savedFolder[wo].mb = grouped[wo];
-      });
-      const firstWo = Object.keys(grouped)[0];
-      if (firstWo) switchWork(firstWo);
-      showToast(`✅ ${Object.keys(grouped).length} कामांचा Abstract आपोआप मॅच होऊन भरला!`);
-    } else {
-      const mapped = rows.map((r, i) => ({
-        no: pick(r, ['boq', 'item no', 'sr', 'क्र'], i + 1),
-        desc: pick(r, ['desc', 'particular', 'तपशील', 'कामाचे नाव', 'item']),
-        loc: pick(r, ['loc', 'ठिकाण', 'site'], ''),
-        n: pick(r, ['no', 'nos', 'नग'], 1),
-        l: pick(r, ['length', 'लांबी', 'l'], ''),
-        b: pick(r, ['breadth', 'width', 'रुंदी', 'b'], ''),
-        h: pick(r, ['height', 'depth', 'उंची', 'खोली', 'h'], ''),
-        unit: pick(r, ['unit', 'युनिट'], 'Cum'),
-        rate: pick(r, ['rate', 'दर'], 0)
-      })).filter(x => x.desc);
-      if (mapped.length) {
-        mbBody.innerHTML = '';
-        mapped.forEach(r => mbBody.appendChild(makeMbRowHtml(r)));
-        recalc();
-        showToast(`✅ ${mapped.length} Abstract ओळी या कामात भरल्या व सेव्ह झाल्या!`);
-      }
-    }
-  });
-}
-
-function handleExtraExcel(ev) {
-  const f = ev.target.files[0]; if (!f) return;
-  readExcelRows(f, rows => {
-    const mapped = rows.map((r, i) => ({
-      no: pick(r, ['ei', 'item no', 'sr', 'क्र'], 'EI-' + (i + 1)),
-      desc: pick(r, ['desc', 'particular', 'तपशील', 'item']),
-      n: pick(r, ['no', 'nos', 'नग'], 1),
-      l: pick(r, ['length', 'लांबी', 'l'], ''),
-      b: pick(r, ['breadth', 'width', 'रुंदी', 'b'], ''),
-      h: pick(r, ['height', 'depth', 'उंची', 'h'], ''),
-      unit: pick(r, ['unit', 'युनिट'], 'Nos'),
-      rate: pick(r, ['rate', 'दर'], 0)
-    })).filter(x => x.desc);
-    if (mapped.length) {
-      exBody.innerHTML = '';
-      mapped.forEach(r => exBody.appendChild(makeExRowHtml(r)));
-      recalc();
-      showToast(`✅ ${mapped.length} Extra Items भरले व सेव्ह झाले!`);
-    }
-  });
-}
-
-function handleWoPdf(ev) {
-  const f = ev.target.files[0]; if (!f) return;
-  const url = URL.createObjectURL(f);
-  document.getElementById('pdfPreviewLink').innerHTML = `<a class="btn btn-amber btn-sm" href="${url}" target="_blank">👁️ ${f.name} पहा</a>`;
-  showToast('📄 फाईल पाहण्यासाठी तयार आहे!');
-}
-
-function downloadSampleBulk() {
-  const sample = [
-    {"Work Order No": "PMC/WO/2026/001", "Work Date": "2026-12-01", "Work Name": "प्रभाग १० रस्ता डांबरीकरण", "Tender Value": 850000, "Tender %": -5},
-    {"Work Order No": "PMC/WO/2026/002", "Work Date": "2026-12-05", "Work Name": "प्रभाग १२ फुटपाथ पेव्हर ब्लॉक", "Tender Value": 620000, "Tender %": -3.5}
-  ];
-  const ws = XLSX.utils.json_to_sheet(sample);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Bulk_Works");
-  XLSX.writeFile(wb, "Sample_Bulk_Work_Orders.xlsx");
-}
-
-// ===== 3. Table Rows & Calculations =====
-function makeMbRowHtml(r = {no:'', desc:'', loc:'', n:1, l:'', b:'', h:'', unit:'Cum', rate:0}) {
+function makeMbRowHtml(r = {no:'', desc:'', loc:'', n:1, l:'', b:'', h:'', unit:'Cu.M', rate:0}) {
   const tr = document.createElement('tr');
   tr.innerHTML = `
     <td><input value="${r.no}" oninput="recalc()"></td>
@@ -635,7 +425,7 @@ function makeMbRowHtml(r = {no:'', desc:'', loc:'', n:1, l:'', b:'', h:'', unit:
     <td><input class="num" type="number" step="any" value="${r.rate}" oninput="recalc()"></td>
     <td class="calc-cell amt">₹0.00</td>
     <td class="no-print" style="text-align:center; white-space:nowrap;">
-      <button class="btn btn-green btn-sm" title="याच आयटमच्या खाली नवीन माप (Chainage) जोडा" onclick="insertSubRowAfter(this)">➕ माप</button>
+      <button class="btn btn-green btn-sm" onclick="insertSubRowAfter(this)">➕ माप</button>
       <button class="btn btn-blue btn-sm" onclick="copyRow(this)">📋</button>
       <button class="btn btn-red btn-sm" onclick="delRow(this)">🗑️</button>
     </td>`;
@@ -656,7 +446,7 @@ function makeExRowHtml(r = {no:'', desc:'', n:1, l:'', b:'', h:'', unit:'Nos', r
     <td><input class="num" type="number" step="any" value="${r.rate}" oninput="recalc()"></td>
     <td class="calc-cell amt">₹0.00</td>
     <td class="no-print" style="text-align:center; white-space:nowrap;">
-      <button class="btn btn-blue btn-sm" onclick="copyRow(this)">📋 Copy</button>
+      <button class="btn btn-blue btn-sm" onclick="copyRow(this)">📋</button>
       <button class="btn btn-red btn-sm" onclick="delRow(this)">🗑️</button>
     </td>`;
   return tr;
@@ -666,14 +456,7 @@ function addMbRow() { mbBody.appendChild(makeMbRowHtml()); recalc(); }
 function insertSubRowAfter(btn) {
   const tr = btn.closest("tr");
   const ins = tr.querySelectorAll("input");
-  const newRow = makeMbRowHtml({
-    no: ins[0].value,
-    desc: ins[1].value,
-    loc: "Ch. __ ते __ मी",
-    n: 1, l: "", b: "", h: "",
-    unit: ins[7].value,
-    rate: ins[8].value
-  });
+  const newRow = makeMbRowHtml({ no: ins[0].value, desc: ins[1].value, loc: "Ch. __ ते __ मी", n: 1, l: "", b: "", h: "", unit: ins[7].value, rate: ins[8].value });
   tr.insertAdjacentElement("afterend", newRow);
   newRow.querySelectorAll("input")[2].focus();
   recalc();
@@ -681,20 +464,15 @@ function insertSubRowAfter(btn) {
 }
 function addExRow() { exBody.appendChild(makeExRowHtml()); recalc(); }
 function delRow(btn) { btn.closest('tr').remove(); recalc(); }
-
 function copyRow(btn) {
   const tr = btn.closest('tr');
   const vals = [...tr.querySelectorAll('input')].map(i => i.value);
   const qty = tr.querySelector('.qty').textContent;
-  navigator.clipboard.writeText(vals.join('\t') + '\tQty: ' + qty).then(() => showToast('✅ ओळ Copy झाली! आता IWMS मध्ये Paste (Ctrl+V) करा.'));
-}
-
-function copyAbstract() {
-  const txt = `Work: ${w_name.value}\nWO: ${w_wo.value} (Date: ${w_date.value})\nBill: ${w_billtype.value} (${w_billdate.value})\nBOQ: ${a_boq.textContent}\nNet Work: ${a_netw.textContent}\nGross (with GST): ${a_gross.textContent}\nNet Payable: ${a_netpay.textContent}`;
-  navigator.clipboard.writeText(txt).then(() => showToast('✅ संपूर्ण Abstract Copy झाला!'));
+  navigator.clipboard.writeText(vals.join('\t') + '\tQty: ' + qty).then(() => showToast('✅ ओळ Copy झाली!'));
 }
 
 function recalc(skipSave=false) {
+  const curByItem = {};
   let mbSum = 0;
   document.querySelectorAll('#mbBody tr').forEach(tr => {
     const ins = tr.querySelectorAll('input');
@@ -703,9 +481,12 @@ function recalc(skipSave=false) {
     tr.querySelector('.qty').textContent = q.toFixed(2);
     tr.querySelector('.amt').textContent = fmt(a);
     mbSum += a;
+    const itemNo = String(ins[0].value).trim();
+    curByItem[itemNo] = (curByItem[itemNo] || 0) + q;
   });
   mbTotal.textContent = fmt(mbSum);
 
+  const curExByItem = {};
   let exSum = 0;
   document.querySelectorAll('#exBody tr').forEach(tr => {
     const ins = tr.querySelectorAll('input');
@@ -714,68 +495,224 @@ function recalc(skipSave=false) {
     tr.querySelector('.qty').textContent = q.toFixed(2);
     tr.querySelector('.amt').textContent = fmt(a);
     exSum += a;
+    const eiNo = String(ins[0].value).trim();
+    curExByItem[eiNo] = (curExByItem[eiNo] || 0) + q;
   });
   exTotal.textContent = fmt(exSum);
 
-  const tVal = Number(w_tval.value) || 0;
+  // Build Full PMC Abstract Table (Tender | Prepaid | Current | Up-to-Date)
+  const curWork = savedFolder[activeWorkKey] || {};
+  const baseItems = curWork.absItems || WO332_BASE_ITEMS;
+  const baseExtra = curWork.absExtra || WO332_PREPAID_EXTRA;
+
+  let tAmtA = 0, pAmtA = 0, cAmtA = 0, uAmtA = 0;
+  let absHtml = '';
+  baseItems.forEach((it, idx) => {
+    const cQty = curByItem[it.no] || 0;
+    const uQty = it.pQty + cQty;
+    const tA = it.tQty * it.rate;
+    const pA = it.pQty * it.rate;
+    const cA = cQty * it.rate;
+    const uA = uQty * it.rate;
+    tAmtA += tA; pAmtA += pA; cAmtA += cA; uAmtA += uA;
+    absHtml += `<tr>
+      <td style="text-align:center; font-weight:bold;">${it.no}</td>
+      <td>${it.desc}</td>
+      <td style="text-align:center;">${it.unit}</td>
+      <td style="text-align:right;">${numF(it.rate)}</td>
+      <td style="text-align:right;">${numF(it.tQty)}</td>
+      <td class="pre-cell"><input class="num" style="background:#dbeafe; width:78px;" type="number" step="any" value="${it.pQty}" onchange="updatePrepaid(${idx}, this.value)"></td>
+      <td class="cur-cell">${numF(cQty)}</td>
+      <td class="calc-cell">${numF(uQty)}</td>
+      <td style="text-align:right;">${fmt(tA)}</td>
+      <td class="pre-cell">${fmt(pA)}</td>
+      <td class="cur-cell">${fmt(cA)}</td>
+      <td class="calc-cell">${fmt(uA)}</td>
+    </tr>`;
+  });
+
+  // Extra Items Section B in Abstract
+  let pAmtB = 0, cAmtB = 0, uAmtB = 0;
+  absHtml += `<tr style="background:#ede9fe; font-weight:bold;"><td colspan="12">B. EXTRA ITEMS (1st & 2nd RA मधील मंजूर जादा कामे)</td></tr>`;
+  baseExtra.forEach((ex, idx) => {
+    const cQty = curExByItem[ex.no] || 0;
+    const uQty = ex.pQty + cQty;
+    const pA = ex.pQty * ex.rate;
+    const cA = cQty * ex.rate;
+    const uA = uQty * ex.rate;
+    pAmtB += pA; cAmtB += cA; uAmtB += uA;
+    absHtml += `<tr>
+      <td style="text-align:center; font-weight:bold;">${ex.no}</td>
+      <td>${ex.desc}</td>
+      <td style="text-align:center;">${ex.unit}</td>
+      <td style="text-align:right;">${numF(ex.rate)}</td>
+      <td style="text-align:right;">0.00</td>
+      <td class="pre-cell">${numF(ex.pQty)}</td>
+      <td class="cur-cell">${numF(cQty)}</td>
+      <td class="calc-cell">${numF(uQty)}</td>
+      <td style="text-align:right;">₹0.00</td>
+      <td class="pre-cell">${fmt(pA)}</td>
+      <td class="cur-cell">${fmt(cA)}</td>
+      <td class="calc-cell">${fmt(uA)}</td>
+    </tr>`;
+  });
+  absBody.innerHTML = absHtml;
+
   const tPct = Number(w_tpct.value) || 0;
-  const tendAmt = mbSum * (tPct / 100);
-  const netWork = mbSum + tendAmt + exSum;
-  const billPct = tVal > 0 ? (netWork / tVal) * 100 : 0;
+  const belT = tAmtA * (tPct/100);
+  const belP = pAmtA * (tPct/100);
+  const belC = cAmtA * (tPct/100);
+  const belU = uAmtA * (tPct/100);
 
-  const gst = netWork * ((Number(t_gst.value)||0)/100);
-  const gross = netWork + gst;
-  const sd = -netWork * ((Number(t_sd.value)||0)/100);
-  const cess = -netWork * ((Number(t_cess.value)||0)/100);
-  const ittds = -netWork * ((Number(t_ittds.value)||0)/100);
-  const gtds = -netWork * ((Number(t_gtds.value)||0)/100);
-  const roy = -Math.abs(Number(t_roy.value)||0);
-  const ins = -Math.abs(Number(t_ins.value)||0);
-  const netPay = gross + sd + cess + ittds + gtds + roy + ins;
+  const netAT = tAmtA + belT, netAP = pAmtA + belP, netAC = cAmtA + belC, netAU = uAmtA + belU;
+  const grandT = netAT, grandP = netAP + pAmtB, grandC = netAC + cAmtB, grandU = netAU + uAmtB;
 
+  const gstRate = (Number(document.getElementById('t_gst')?.value ?? 18))/100;
+  const gstC = grandC * gstRate;
+  const grossC = grandC + gstC;
+
+  const sdPct = (Number(document.getElementById('t_sd')?.value ?? 5))/100;
+  const cessPct = (Number(document.getElementById('t_cess')?.value ?? 1))/100;
+  const itPct = (Number(document.getElementById('t_ittds')?.value ?? 2))/100;
+  const gtdsPct = (Number(document.getElementById('t_gtds')?.value ?? 2))/100;
+  const royVal = Math.abs(Number(document.getElementById('t_roy')?.value ?? 0));
+  const insVal = Math.abs(Number(document.getElementById('t_ins')?.value ?? 0));
+
+  const sdC = -grandC * sdPct, cessC = -grandC * cessPct, itC = -grandC * itPct, gtdsC = -grandC * gtdsPct;
+  const netPay = grossC + sdC + cessC + itC + gtdsC - royVal - insVal;
+
+  const tVal = Number(w_tval.value) || 0;
+  const billPct = tVal > 0 ? (grandC / tVal) * 100 : 0;
   billPctBadge.textContent = billPct.toFixed(2) + '%';
-  a_boq.textContent = fmt(mbSum);
-  a_tpct_lbl.textContent = tPct + '%';
-  a_tend.textContent = fmt(tendAmt);
-  a_extra.textContent = fmt(exSum);
-  a_billpct.textContent = billPct.toFixed(2) + '% पूर्ण';
-  a_netw.textContent = fmt(netWork);
-  a_gst.textContent = fmt(gst);
-  a_gross.textContent = fmt(gross);
-  a_sd.textContent = fmt(sd);
-  a_cess.textContent = fmt(cess);
-  a_ittds.textContent = fmt(ittds);
-  a_gtds.textContent = fmt(gtds);
-  a_roy.textContent = fmt(roy);
-  a_ins.textContent = fmt(ins);
-  a_netpay.textContent = fmt(netPay);
+
+  absSummaryBody.innerHTML = `
+    <tr style="background:#f1f5f9; font-weight:bold;"><td colspan="8" style="text-align:right;">Total A (BOQ Items):</td><td style="text-align:right;">${fmt(tAmtA)}</td><td class="pre-cell">${fmt(pAmtA)}</td><td class="cur-cell">${fmt(cAmtA)}</td><td class="calc-cell">${fmt(uAmtA)}</td></tr>
+    <tr style="background:#fef3c7; font-weight:bold;"><td colspan="8" style="text-align:right;">Below / Above (${tPct}%):</td><td style="text-align:right;">${fmt(belT)}</td><td class="pre-cell">${fmt(belP)}</td><td class="cur-cell">${fmt(belC)}</td><td class="calc-cell">${fmt(belU)}</td></tr>
+    <tr style="background:#e0f2fe; font-weight:bold;"><td colspan="8" style="text-align:right;">Total A (After ${tPct}%):</td><td style="text-align:right;">${fmt(netAT)}</td><td class="pre-cell">${fmt(netAP)}</td><td class="cur-cell">${fmt(netAC)}</td><td class="calc-cell">${fmt(netAU)}</td></tr>
+    <tr style="background:#ede9fe; font-weight:bold;"><td colspan="8" style="text-align:right;">Total B (Extra Items):</td><td style="text-align:right;">₹0.00</td><td class="pre-cell">${fmt(pAmtB)}</td><td class="cur-cell">${fmt(cAmtB)}</td><td class="calc-cell">${fmt(uAmtB)}</td></tr>
+    <tr style="background:#1e3a8a; color:#fff; font-weight:bold;"><td colspan="8" style="text-align:right;">GRAND TOTAL (A + B):</td><td style="text-align:right;">${fmt(grandT)}</td><td style="text-align:right;">${fmt(grandP)}</td><td style="text-align:right;">${fmt(grandC)}</td><td style="text-align:right;">${fmt(grandU)}</td></tr>
+    <tr><td colspan="10" style="text-align:right;"><b>Add GST (+):</b> <input id="t_gst" class="num" style="width:60px;" type="number" value="${gstRate*100}" oninput="recalc()"> %</td><td class="calc-cell">${fmt(gstC)}</td><td></td></tr>
+    <tr style="background:#dbeafe; font-weight:bold;"><td colspan="10" style="text-align:right;">GROSS CURRENT BILL (WITH GST):</td><td style="text-align:right;">${fmt(grossC)}</td><td></td></tr>
+    <tr style="background:#fef2f2;"><td colspan="10" style="text-align:right;">Less SD: <input id="t_sd" class="num" style="width:55px;" type="number" value="${sdPct*100}" oninput="recalc()">% | Cess: <input id="t_cess" class="num" style="width:50px;" type="number" value="${cessPct*100}" oninput="recalc()">% | IT TDS: <input id="t_ittds" class="num" style="width:50px;" type="number" value="${itPct*100}" oninput="recalc()">% | GST TDS: <input id="t_gtds" class="num" style="width:50px;" type="number" value="${gtdsPct*100}" oninput="recalc()">% | Royalty ₹: <input id="t_roy" class="num" style="width:70px;" type="number" value="${royVal}" oninput="recalc()"> | Ins ₹: <input id="t_ins" class="num" style="width:70px;" type="number" value="${insVal}" oninput="recalc()"></td><td class="calc-cell" style="background:#fee2e2;">${fmt(sdC+cessC+itC+gtdsC-royVal-insVal)}</td><td></td></tr>
+    <tr style="background:#15803d; color:#fff; font-weight:bold; font-size:16px;"><td colspan="10" style="text-align:right; padding:10px;">NET PAYABLE FOR THIS 3rd & FINAL BILL:</td><td id="sum_netpay" style="text-align:right; padding:10px;">${fmt(netPay)}</td><td></td></tr>
+  `;
+
   if (!skipSave) saveCurrentWorkToFolder(true);
+}
+
+function updatePrepaid(idx, val) {
+  const curWork = savedFolder[activeWorkKey];
+  if (curWork && curWork.absItems && curWork.absItems[idx]) {
+    curWork.absItems[idx].pQty = Number(val) || 0;
+    recalc();
+  }
+}
+
+function downloadCurrentBillExcel() {
+  const p = getCurrentPayload();
+  const wb = XLSX.utils.book_new();
+  const mbData = [
+    ["Work Name", p.meta.w_name, "WO No", p.meta.w_wo, "Work Date", p.meta.w_date],
+    ["Contractor", p.meta.w_contr, "Bill Type", p.meta.w_billtype, "Bill Date", p.meta.w_billdate],
+    [],
+    ["BOQ No", "Description", "Location", "No", "L", "B", "H", "Current Qty", "Unit", "Rate", "Amount"]
+  ];
+  p.mb.forEach(r => {
+    const q = qtyVal(r.n, r.l, r.b, r.h);
+    mbData.push([r.no, r.desc, r.loc, Number(r.n)||0, Number(r.l)||0, Number(r.b)||0, Number(r.h)||0, Number(q.toFixed(2)), r.unit, Number(r.rate)||0, Number((q*(Number(r.rate)||0)).toFixed(2))]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mbData), "e-MB_Current");
+
+  const absAoA = [["Item No", "Description", "Unit", "Rate", "Tender Qty", "Prepaid Qty", "Current Qty", "Up-to-Date Qty", "Tender Amt", "Prepaid Amt", "Current Amt", "Up-to-Date Amt"]];
+  const curByItem = {};
+  p.mb.forEach(r => { curByItem[String(r.no).trim()] = (curByItem[String(r.no).trim()]||0) + qtyVal(r.n, r.l, r.b, r.h); });
+  (p.absItems||[]).forEach(it => {
+    const cQ = curByItem[it.no] || 0;
+    const uQ = it.pQty + cQ;
+    absAoA.push([it.no, it.desc, it.unit, it.rate, it.tQty, it.pQty, cQ, uQ, it.tQty*it.rate, it.pQty*it.rate, cQ*it.rate, uQ*it.rate]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(absAoA), "3rd_Final_Abstract");
+  XLSX.writeFile(wb, `${(p.meta.w_wo||'PMC_Bill').replace(/[^a-zA-Z0-9_-]/g,'_')}.xlsx`);
+  showToast('📥 12-Column PMC Abstract Excel डाउनलोड झाले!');
+}
+
+function copyAbstract() {
+  navigator.clipboard.writeText(`Work: ${w_name.value}\nWO: ${w_wo.value}\nBill: ${w_billtype.value}\nNet Payable: ${document.getElementById('sum_netpay').textContent}`).then(() => showToast('✅ Abstract Copy झाला!'));
+}
+
+// Excel upload handlers
+function readExcelRows(file, cb) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+    cb(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' }));
+  };
+  reader.readAsArrayBuffer(file);
+}
+function pick(row, keys, def='') {
+  for (const k of Object.keys(row)) { if (keys.some(x => k.toLowerCase().includes(x))) return row[k]; }
+  return def;
+}
+function handleBulkWorks(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  readExcelRows(f, rows => {
+    let firstKey = '';
+    rows.forEach((r, idx) => {
+      const wo = String(pick(r, ['work order', 'wo', 'वर्क ऑर्डर', 'code'], 'WO-'+(idx+1))).trim();
+      if (!firstKey) firstKey = wo;
+      savedFolder[wo] = {
+        meta: { w_name: pick(r, ['work name','work','कामाचे नाव']), w_contr: w_contr.value, w_wo: wo, w_date: String(pick(r, ['date','तारीख'], w_date.value)).slice(0,10), w_billtype: '3rd & Final Bill', w_billdate: w_billdate.value, w_tval: Number(pick(r,['tender value','amount'],500000))||500000, w_tpct: Number(pick(r,['%','percent'],-5))||0, t_gst:18, t_sd:5, t_cess:1, t_ittds:2, t_gtds:2, t_roy:0, t_ins:0 },
+        mb: [], ex: [], absItems: [], absExtra: []
+      };
+    });
+    if (firstKey) switchWork(firstKey);
+    showToast('✅ Work Orders फोल्डरमध्ये सेव्ह झाले!');
+  });
+}
+function handleSingleBoq(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  readExcelRows(f, rows => {
+    const mapped = rows.map((r,i) => ({ no: String(pick(r,['boq','item','sr'],i+1)), desc: pick(r,['desc','particular','तपशील']), loc:'', n:1, l:pick(r,['qty','length','l'],''), b:'', h:'', unit:pick(r,['unit'],'Cu.M'), rate:Number(pick(r,['rate','दर'],0)) })).filter(x=>x.desc);
+    if (mapped.length) { mbBody.innerHTML=''; mapped.forEach(r=>mbBody.appendChild(makeMbRowHtml(r))); recalc(); showToast('✅ Abstract अपलोड झाला!'); }
+  });
+}
+function handleExtraExcel(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  readExcelRows(f, rows => {
+    const mapped = rows.map((r,i) => ({ no: String(pick(r,['ei','item','sr'],'EI-'+(i+1))), desc: pick(r,['desc','particular','तपशील']), n:1, l:pick(r,['qty','l'],''), b:'', h:'', unit:pick(r,['unit'],'Nos'), rate:Number(pick(r,['rate','दर'],0)) })).filter(x=>x.desc);
+    if (mapped.length) { exBody.innerHTML=''; mapped.forEach(r=>exBody.appendChild(makeExRowHtml(r))); recalc(); showToast('✅ Extra Items अपलोड झाले!'); }
+  });
+}
+function handleWoPdf(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  document.getElementById('pdfPreviewLink').innerHTML = `<a class="btn btn-amber btn-sm" href="${URL.createObjectURL(f)}" target="_blank">👁️ ${f.name} पहा</a>`;
+}
+function downloadSampleBulk() {
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{"Work Order No":"WO-332","Work Date":"2019-02-28","Work Name":"रस्ता काम","Tender Value":8904631,"Tender %":-10.3}]), "Works");
+  XLSX.writeFile(wb, "Sample_Bulk_Work_Orders.xlsx");
+}
+function exportAllFolderBackup() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(savedFolder, null, 2)], {type:'application/json'}));
+  a.download = 'PMC_IWMS_Folder_Backup.json'; a.click();
+}
+function importFolderBackup(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => { Object.assign(savedFolder, JSON.parse(e.target.result)); switchWork(Object.keys(savedFolder)[0]); };
+  r.readAsText(f);
 }
 
 function init() {
   try {
     const raw = localStorage.getItem(FOLDER_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      savedFolder = parsed.savedFolder || {};
-      activeWorkKey = parsed.activeWorkKey || Object.keys(savedFolder)[0] || '';
-    }
+    if (raw) { const p = JSON.parse(raw); savedFolder = p.savedFolder || {}; activeWorkKey = p.activeWorkKey || ''; }
   } catch(e) {}
-  Object.keys(GMAIL_PRELOAD).forEach(k => {
-    if (!savedFolder[k]) savedFolder[k] = GMAIL_PRELOAD[k];
-  });
-  if (!activeWorkKey || !savedFolder[activeWorkKey]) activeWorkKey = "WO-332 (153-2018)";
-  if (activeWorkKey && savedFolder[activeWorkKey]) {
-    switchWork(activeWorkKey);
-  } else {
-    mbBody.innerHTML = '';
-    sampleMb.forEach(r => mbBody.appendChild(makeMbRowHtml(r)));
-    exBody.innerHTML = '';
-    sampleEx.forEach(r => exBody.appendChild(makeExRowHtml(r)));
-    recalc();
-  }
+  Object.keys(GMAIL_PRELOAD).forEach(k => { if (!savedFolder[k]) savedFolder[k] = GMAIL_PRELOAD[k]; });
+  if (!activeWorkKey || !savedFolder[activeWorkKey]) activeWorkKey = "WO-332 (3rd & Final Bill)";
+  switchWork(activeWorkKey);
 }
-
 init();
 </script>
 </body>
