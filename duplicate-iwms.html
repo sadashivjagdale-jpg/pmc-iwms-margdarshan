@@ -84,30 +84,20 @@
 
     <div class="upload-grid">
       <div class="up-box">
-        <h3>🔗 १. Jagsons Smart Site मधून कामे आणा</h3>
-        <p>PIN टाका — सर्व कामांची नावे व कोड आपोआप फोल्डरमध्ये येतील:</p>
-        <div class="row-flex">
-          <input id="jsPin" type="password" placeholder="PIN टाका" style="width:110px; padding:7px; border:2px solid #0d9488; border-radius:6px; background:#fef9c3;">
-          <button class="btn btn-teal btn-sm" onclick="fetchJagsonsWorks()">🔄 कामे आणा</button>
-        </div>
-        <small id="jsStatus" style="display:block; margin-top:6px; color:#0f766e; font-weight:bold;"></small>
-      </div>
-
-      <div class="up-box">
-        <h3>📦 २. Work Order अपलोड (Single / Bulk Excel)</h3>
+        <h3>📦 १. Work Order अपलोड (Single / Bulk Excel)</h3>
         <p>वर्क ऑर्डर Excel अपलोड करा — सर्व कामे फोल्डरमध्ये आपोआप तयार होतील:</p>
         <input type="file" accept=".xlsx,.xls,.csv" onchange="handleBulkWorks(event)" style="width:100%; font-size:12px;">
         <button class="btn btn-blue btn-sm" style="margin-top:7px;" onclick="downloadSampleBulk()">⬇️ नमुना Work Order Excel</button>
       </div>
 
       <div class="up-box">
-        <h3>📄 ३. Abstract / BOQ अपलोड (Auto-Match!)</h3>
+        <h3>📄 २. Abstract / BOQ अपलोड (Auto-Match!)</h3>
         <p>Abstract Excel अपलोड करा — सध्याच्या कामात (किंवा WO क्र. नुसार) आपोआप भरेल:</p>
         <input type="file" accept=".xlsx,.xls,.csv" onchange="handleSingleBoq(event)" style="width:100%; font-size:12px;">
       </div>
 
       <div class="up-box">
-        <h3>➕ ४. Extra Sheet Excel / Work Order PDF</h3>
+        <h3>➕ ३. Extra Sheet Excel / Work Order PDF</h3>
         <p>Extra Items Excel अपलोड करा किंवा Work Order PDF पहा:</p>
         <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExtraExcel(event)" style="width:100%; font-size:12px; margin-bottom:6px;">
         <input type="file" accept=".pdf,image/*" onchange="handleWoPdf(event)" style="width:100%; font-size:12px;">
