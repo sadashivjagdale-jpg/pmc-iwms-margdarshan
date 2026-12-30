@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Duplicate IWMS — बिल व e-MB तयार करण्याचे वर्कस्पेस</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', 'Noto Sans Devanagari', Arial, sans-serif; }
+  body { margin: 0; background: #f1f5f9; color: #0f172a; }
+  .topbar { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; padding: 16px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .topbar h1 { margin: 0; font-size: 22px; color: #fef08a; }
+  .topbar p { margin: 4px 0 0; font-size: 13.5px; color: #cbd5e1; }
+  .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { border: none; border-radius: 8px; padding: 9px 14px; font-weight: bold; cursor: pointer; font-size: 13.5px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+  .btn-blue { background: #2563eb; color: #fff; }
+  .btn-green { background: #16a34a; color: #fff; }
+  .btn-amber { background: #f59e0b; color: #1e293b; }
+  .btn-purple { background: #7c3aed; color: #fff; }
+  .btn-red { background: #dc2626; color: #fff; }
+  .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 6px; }
+  .wrap { max-width: 1280px; margin: 18px auto; padding: 0 14px 50px; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); border-top: 5px solid #1e3a8a; }
+  .card.green { border-top-color: #16a34a; }
+  .card.purple { border-top-color: #7c3aed; }
+  .card.amber { border-top-color: #d97706; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .card-head h2 { margin: 0; font-size: 18px; }
+  .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .field label { display: block; font-size: 12.5px; font-weight: bold; color: #334155; margin-bottom: 4px; }
+  .field input, .field select { width: 100%; padding: 8px 10px; border: 2px solid #cbd5e1; border-radius: 8px; background: #fef9c3; font-size: 14px; font-weight: 600; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  th, td { border: 1px solid #cbd5e1; padding: 7px 6px; font-size: 13px; text-align: left; }
+  th { background: #1e3a8a; color: #fff; text-align: center; }
+  .card.purple th { background: #6d28d9; }
+  .card.amber th { background: #b45309; }
+  td input, td select { width: 100%; padding: 5px 6px; border: 1px solid #cbd5e1; border-radius: 5px; background: #fef9c3; font-size: 13px; }
+  td input.num { text-align: right; font-weight: bold; }
+  .calc-cell { background: #dcfce7; font-weight: bold; text-align: right; padding-right: 8px; white-space: nowrap; }
+  .toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fef08a; padding: 12px 18px; border-radius: 10px; font-weight: bold; font-size: 14px; display: none; z-index: 99; box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+  .summary-pill { background: #dcfce7; border: 2px solid #16a34a; color: #14532d; padding: 8px 14px; border-radius: 10px; font-weight: bold; font-size: 15px; }
+  @media print { .top-actions, .no-print { display: none !important; } body { background: #fff; } .card { box-shadow: none; border: 1px solid #94a3b8; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>🛠️ Duplicate IWMS — बिल व e-MB तयार करण्याचे वर्कस्पेस</h1>
+    <p>इथे संपूर्ण बिल तयार करा (आपोआप सेव्ह होते) ➔ प्रत्येक ओळीसमोरचा <b>📋 Copy</b> दाबून खऱ्या IWMS मध्ये Paste करा!</p>
+  </div>
+  <div class="top-actions">
+    <a class="btn btn-amber" href="./index.html">📖 A ते Z मार्गदर्शन</a>
+    <a class="btn btn-green" download="4_PMC_IWMS_Exact_Bill_CopyPaste_Format.xlsx" href="./4_PMC_IWMS_Exact_Bill_CopyPaste_Format.xlsx">📥 Excel फॉरमॅट</a>
+    <button class="btn btn-purple" onclick="window.print()">🖨️ प्रिंट / PDF</button>
+    <button class="btn btn-red" onclick="resetAll()">🗑️ नवीन बिल सुरू करा</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- 1. WORK DETAILS -->
+  <div class="card">
+    <div class="card-head">
+      <h2>१. कामाची माहिती (Work Details & Work Date)</h2>
+      <div class="summary-pill">या बिलाचे काम: <span id="billPctBadge">0.00%</span></div>
+    </div>
+    <div class="meta-grid">
+      <div class="field"><label>कामाचे नाव (Work Name)</label><input id="w_name" value="प्रभाग क्र. ___ मधील रस्ता / फुटपाथ दुरुस्ती" oninput="saveState()"></div>
+      <div class="field"><label>ठेकेदाराचे नाव (Contractor)</label><input id="w_contr" value="तुमच्या फर्मचे नाव" oninput="saveState()"></div>
+      <div class="field"><label>वर्क ऑर्डर क्र. (Work Order No.)</label><input id="w_wo" value="PMC/WO/2026/001" oninput="saveState()"></div>
+      <div class="field"><label>वर्क ऑर्डर तारीख (Work Date)</label><input id="w_date" type="date" value="2026-12-01" oninput="saveState()"></div>
+      <div class="field">
+        <label>बिलाचा प्रकार (Bill Type)</label>
+        <select id="w_billtype" onchange="saveState()">
+          <option>1st RA Bill</option><option>2nd RA Bill</option><option>3rd RA Bill</option><option>Final Bill</option>
+        </select>
+      </div>
+      <div class="field"><label>बिल तारीख (Bill Date)</label><input id="w_billdate" type="date" value="2026-12-30" oninput="saveState()"></div>
+      <div class="field"><label>टेंडर एकूण रक्कम (Tender Value ₹)</label><input id="w_tval" type="number" value="500000" oninput="recalc()"></div>
+      <div class="field"><label>टेंडर % (Below असेल तर -5 लिहा)</label><input id="w_tpct" type="number" step="0.01" value="-5" oninput="recalc()"></div>
+    </div>
+  </div>
+
+  <!-- 2. e-MB MEASUREMENTS -->
+  <div class="card green">
+    <div class="card-head">
+      <h2>२. e-MB मोजमाप (BOQ Items — Copy-Paste साठी तयार)</h2>
+      <button class="btn btn-green no-print" onclick="addMbRow()">➕ नवीन ओळ जोडा</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:55px;">BOQ क्र.</th>
+            <th style="width:220px;">कामाचा तपशील (Description)</th>
+            <th style="width:150px;">ठिकाण (Location)</th>
+            <th style="width:60px;">No.</th>
+            <th style="width:75px;">L (लांबी)</th>
+            <th style="width:75px;">B (रुंदी)</th>
+            <th style="width:75px;">H (उंची)</th>
+            <th style="width:95px;">एकूण Qty</th>
+            <th style="width:65px;">Unit</th>
+            <th style="width:90px;">Rate (₹)</th>
+            <th style="width:115px;">Amount (₹)</th>
+            <th class="no-print" style="width:125px;">Copy / Delete</th>
+          </tr>
+        </thead>
+        <tbody id="mbBody"></tbody>
+        <tfoot>
+          <tr style="background:#15803d; color:#fff; font-weight:bold; font-size:15px;">
+            <td colspan="10" style="text-align:right; padding:10px;">एकूण BOQ कामाची रक्कम (Total BOQ Amount):</td>
+            <td id="mbTotal" style="text-align:right; padding:10px;">₹0.00</td>
+            <td class="no-print"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. EXTRA ITEMS -->
+  <div class="card purple">
+    <div class="card-head">
+      <h2>३. मंजूर Extra Items (जादा काम असल्यास)</h2>
+      <button class="btn btn-purple no-print" onclick="addExRow()">➕ नवीन Extra Item जोडा</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:70px;">EI क्र.</th>
+            <th style="width:260px;">Extra Item तपशील</th>
+            <th style="width:65px;">No.</th>
+            <th style="width:80px;">L</th>
+            <th style="width:80px;">B</th>
+            <th style="width:80px;">H</th>
+            <th style="width:100px;">एकूण Qty</th>
+            <th style="width:70px;">Unit</th>
+            <th style="width:95px;">दर (₹)</th>
+            <th style="width:120px;">Amount (₹)</th>
+            <th class="no-print" style="width:125px;">Copy / Delete</th>
+          </tr>
+        </thead>
+        <tbody id="exBody"></tbody>
+        <tfoot>
+          <tr style="background:#6d28d9; color:#fff; font-weight:bold; font-size:15px;">
+            <td colspan="9" style="text-align:right; padding:10px;">एकूण Extra Item रक्कम:</td>
+            <td id="exTotal" style="text-align:right; padding:10px;">₹0.00</td>
+            <td class="no-print"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. ABSTRACT & TAXES -->
+  <div class="card amber">
+    <div class="card-head">
+      <h2>४. बिल ॲबस्ट्रॅक्ट आणि टॅक्सेस (Bill Abstract & Taxes)</h2>
+      <button class="btn btn-amber no-print" onclick="copyAbstract()">📋 संपूर्ण Abstract Copy करा</button>
+    </div>
+    <div class="table-wrap">
+      <table style="min-width:650px;">
+        <thead>
+          <tr><th>तपशील (Particulars)</th><th style="width:130px;">टक्के / रक्कम</th><th style="width:180px;">चालू बिल (₹)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>१. एकूण BOQ कामाची रक्कम</td><td style="text-align:center;">-</td><td class="calc-cell" id="a_boq"></td></tr>
+          <tr><td>२. टेंडर % (Below / Above)</td><td style="text-align:center;" id="a_tpct_lbl">-5%</td><td class="calc-cell" id="a_tend"></td></tr>
+          <tr><td>३. एकूण मंजूर Extra Items</td><td style="text-align:center;">-</td><td class="calc-cell" id="a_extra"></td></tr>
+          <tr style="background:#dbeafe; font-weight:bold;"><td>४. कामाची निव्वळ रक्कम (Net Work Value)</td><td style="text-align:center;" id="a_billpct">0%</td><td class="calc-cell" style="background:#dbeafe;" id="a_netw"></td></tr>
+          <tr><td>५. अधिक (+): GST</td><td><input id="t_gst" class="num" type="number" value="18" oninput="recalc()"> %</td><td class="calc-cell" id="a_gst"></td></tr>
+          <tr style="background:#1e3a8a; color:#fff; font-weight:bold;"><td>६. एकूण बिल रक्कम (GROSS BILL WITH GST)</td><td style="text-align:center;">-</td><td id="a_gross" style="text-align:right; padding-right:8px;"></td></tr>
+          <tr style="background:#fef2f2;"><td>७. वजा (-): Security Deposit (SD)</td><td><input id="t_sd" class="num" type="number" value="5" oninput="recalc()"> %</td><td class="calc-cell" style="background:#fee2e2;" id="a_sd"></td></tr>
+          <tr style="background:#fef2f2;"><td>८. वजा (-): Labour Cess (कामगार उपकर)</td><td><input id="t_cess" class="num" type="number" value="1" oninput="recalc()"> %</td><td class="calc-cell" style="background:#fee2e2;" id="a_cess"></td></tr>
+          <tr style="background:#fef2f2;"><td>९. वजा (-): Income Tax TDS</td><td><input id="t_ittds" class="num" type="number" value="2" oninput="recalc()"> %</td><td class="calc-cell" style="background:#fee2e2;" id="a_ittds"></td></tr>
+          <tr style="background:#fef2f2;"><td>१०. वजा (-): GST TDS</td><td><input id="t_gtds" class="num" type="number" value="2" oninput="recalc()"> %</td><td class="calc-cell" style="background:#fee2e2;" id="a_gtds"></td></tr>
+          <tr style="background:#fef2f2;"><td>११. वजा (-): रॉयल्टी कपात (असल्यास ₹ टाका)</td><td><input id="t_roy" class="num" type="number" value="0" oninput="recalc()"></td><td class="calc-cell" style="background:#fee2e2;" id="a_roy"></td></tr>
+          <tr style="background:#fef2f2;"><td>१२. वजा (-): विमा / टेस्टिंग कपात (असल्यास ₹ टाका)</td><td><input id="t_ins" class="num" type="number" value="0" oninput="recalc()"></td><td class="calc-cell" style="background:#fee2e2;" id="a_ins"></td></tr>
+          <tr style="background:#15803d; color:#fff; font-weight:bold; font-size:17px;">
+            <td colspan="2" style="text-align:right; padding:12px;">तुमच्या बँकेत येणारी निव्वळ रक्कम (NET PAYABLE):</td>
+            <td id="a_netpay" style="text-align:right; padding:12px;"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const KEY = 'pmc_dup_iwms_v1';
+const defaultData = {
+  mb: [
+    {no:'1', desc:'Excavation for road / trench', loc:'गल्ली क्र. १ ते २', n:1, l:20, b:2, h:0.5, unit:'Cum', rate:350},
+    {no:'2', desc:'Providing & laying PCC 1:4:8', loc:'चेंबर जवळ', n:1, l:10, b:1.5, h:0.1, unit:'Cum', rate:4500},
+    {no:'3', desc:'Fixing Interlocking Paver Blocks', loc:'फुटपाथ डावी बाजू', n:2, l:15, b:1.5, h:'', unit:'Sqm', rate:750}
+  ],
+  ex: [
+    {no:'EI-1', desc:'जुने चेंबर दुरुस्ती (JE मंजूर)', n:2, l:'', b:'', h:'', unit:'Nos', rate:3500}
+  ]
+};
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2500);
+}
+
+function fmt(n) { return '₹' + n.toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+
+function qtyVal(n, l, b, h) {
+  if ([n,l,b,h].every(v => v === '' || v === null || isNaN(Number(v)))) return 0;
+  const v = x => (x === '' || x === null || isNaN(Number(x))) ? 1 : Number(x);
+  return v(n) * v(l) * v(b) * v(h);
+}
+
+function makeMbRowHtml(r = {no:'', desc:'', loc:'', n:1, l:'', b:'', h:'', unit:'Cum', rate:0}) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input value="${r.no}" oninput="recalc()"></td>
+    <td><input value="${r.desc}" oninput="recalc()"></td>
+    <td><input value="${r.loc}" oninput="recalc()"></td>
+    <td><input class="num" type="number" step="any" value="${r.n}" oninput="recalc()"></td>
+    <td><input class="num" type="number" step="any" value="${r.l}" oninput="recalc()"></td>
+    <td><input class="num" type="number" step="any" value="${r.b}" oninput="recalc()"></td>
+    <td><input class="num" type="number" step="any" value="${r.h}" oninput="recalc()"></td>
+    <td class="calc-cell qty">0.00</td>
+    <td><input value="${r.unit}" oninput="recalc()"></td>
+    <td><input class="num" type="number" step="any" value="${r.rate}" oninput="recalc()"></td>
+    <td class="calc-cell amt">₹0.00</td>
+    <td class="no-print" style="text-align:center; white-space:nowrap;">
+      <button class="btn btn-blue btn-sm" onclick="copyRow(this)">📋 Copy</button>
+      <button class="btn btn-red btn-sm" onclick="delRow(this)">🗑️</button>
+    </td>`;
+  return tr;
+}
+
+function makeExRowHtml(r = {no:'', desc:'', n:1, l:'', b:'', h:'', unit:'Nos', rate:0}) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input value="${r.no}" oninput="recalc()"></td>
+    <td><input value="${r.desc}" oninput="recalc()"></td>
+    <td><input class="num" type="number" step="any" value="${r.n}" oninput="recalc()"></td>
+    <td><input class="num" type="number" step="any" value="${r.l}" oninput="recalc()"></td>
+    <td><input class="num" type="number" step="any" value="${r.b}" oninput="recalc()"></td>
+    <td><input class="num" type="number" step="any" value="${r.h}" oninput="recalc()"></td>
+    <td class="calc-cell qty">0.00</td>
+    <td><input value="${r.unit}" oninput="recalc()"></td>
+    <td><input class="num" type="number" step="any" value="${r.rate}" oninput="recalc()"></td>
+    <td class="calc-cell amt">₹0.00</td>
+    <td class="no-print" style="text-align:center; white-space:nowrap;">
+      <button class="btn btn-blue btn-sm" onclick="copyRow(this)">📋 Copy</button>
+      <button class="btn btn-red btn-sm" onclick="delRow(this)">🗑️</button>
+    </td>`;
+  return tr;
+}
+
+function addMbRow() { document.getElementById('mbBody').appendChild(makeMbRowHtml()); recalc(); }
+function addExRow() { document.getElementById('exBody').appendChild(makeExRowHtml()); recalc(); }
+function delRow(btn) { btn.closest('tr').remove(); recalc(); }
+
+function copyRow(btn) {
+  const tr = btn.closest('tr');
+  const vals = [...tr.querySelectorAll('input')].map(i => i.value);
+  const qty = tr.querySelector('.qty').textContent;
+  const text = vals.join('\t') + '\tQty: ' + qty;
+  navigator.clipboard.writeText(text).then(() => showToast('✅ ओळ Copy झाली! आता IWMS मध्ये Paste (Ctrl+V) करा.'));
+}
+
+function copyAbstract() {
+  const txt = `Work: ${w_name.value}\nWO: ${w_wo.value} (Date: ${w_date.value})\nBill: ${w_billtype.value} (${w_billdate.value})\nBOQ: ${a_boq.textContent}\nNet Work: ${a_netw.textContent}\nGross (with GST): ${a_gross.textContent}\nNet Payable: ${a_netpay.textContent}`;
+  navigator.clipboard.writeText(txt).then(() => showToast('✅ संपूर्ण Abstract Copy झाला!'));
+}
+
+function recalc() {
+  let mbSum = 0;
+  document.querySelectorAll('#mbBody tr').forEach(tr => {
+    const ins = tr.querySelectorAll('input');
+    const q = qtyVal(ins[3].value, ins[4].value, ins[5].value, ins[6].value);
+    const a = q * (Number(ins[8].value) || 0);
+    tr.querySelector('.qty').textContent = q.toFixed(2);
+    tr.querySelector('.amt').textContent = fmt(a);
+    mbSum += a;
+  });
+  document.getElementById('mbTotal').textContent = fmt(mbSum);
+
+  let exSum = 0;
+  document.querySelectorAll('#exBody tr').forEach(tr => {
+    const ins = tr.querySelectorAll('input');
+    const q = qtyVal(ins[2].value, ins[3].value, ins[4].value, ins[5].value);
+    const a = q * (Number(ins[7].value) || 0);
+    tr.querySelector('.qty').textContent = q.toFixed(2);
+    tr.querySelector('.amt').textContent = fmt(a);
+    exSum += a;
+  });
+  document.getElementById('exTotal').textContent = fmt(exSum);
+
+  const tVal = Number(document.getElementById('w_tval').value) || 0;
+  const tPct = Number(document.getElementById('w_tpct').value) || 0;
+  const tendAmt = mbSum * (tPct / 100);
+  const netWork = mbSum + tendAmt + exSum;
+  const billPct = tVal > 0 ? (netWork / tVal) * 100 : 0;
+
+  const gst = netWork * ((Number(t_gst.value)||0)/100);
+  const gross = netWork + gst;
+  const sd = -netWork * ((Number(t_sd.value)||0)/100);
+  const cess = -netWork * ((Number(t_cess.value)||0)/100);
+  const ittds = -netWork * ((Number(t_ittds.value)||0)/100);
+  const gtds = -netWork * ((Number(t_gtds.value)||0)/100);
+  const roy = -Math.abs(Number(t_roy.value)||0);
+  const ins = -Math.abs(Number(t_ins.value)||0);
+  const netPay = gross + sd + cess + ittds + gtds + roy + ins;
+
+  billPctBadge.textContent = billPct.toFixed(2) + '%';
+  a_boq.textContent = fmt(mbSum);
+  a_tpct_lbl.textContent = tPct + '%';
+  a_tend.textContent = fmt(tendAmt);
+  a_extra.textContent = fmt(exSum);
+  a_billpct.textContent = billPct.toFixed(2) + '% पूर्ण';
+  a_netw.textContent = fmt(netWork);
+  a_gst.textContent = fmt(gst);
+  a_gross.textContent = fmt(gross);
+  a_sd.textContent = fmt(sd);
+  a_cess.textContent = fmt(cess);
+  a_ittds.textContent = fmt(ittds);
+  a_gtds.textContent = fmt(gtds);
+  a_roy.textContent = fmt(roy);
+  a_ins.textContent = fmt(ins);
+  a_netpay.textContent = fmt(netPay);
+  saveState();
+}
+
+function saveState() {
+  const mb = [...document.querySelectorAll('#mbBody tr')].map(tr => {
+    const i = tr.querySelectorAll('input');
+    return {no:i[0].value, desc:i[1].value, loc:i[2].value, n:i[3].value, l:i[4].value, b:i[5].value, h:i[6].value, unit:i[7].value, rate:i[8].value};
+  });
+  const ex = [...document.querySelectorAll('#exBody tr')].map(tr => {
+    const i = tr.querySelectorAll('input');
+    return {no:i[0].value, desc:i[1].value, n:i[2].value, l:i[3].value, b:i[4].value, h:i[5].value, unit:i[6].value, rate:i[7].value};
+  });
+  const meta = {w_name:w_name.value, w_contr:w_contr.value, w_wo:w_wo.value, w_date:w_date.value, w_billtype:w_billtype.value, w_billdate:w_billdate.value, w_tval:w_tval.value, w_tpct:w_tpct.value};
+  localStorage.setItem(KEY, JSON.stringify({mb, ex, meta}));
+}
+
+function loadState() {
+  let d = defaultData;
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved) {
+      const p = JSON.parse(saved);
+      d = p;
+      if (p.meta) Object.keys(p.meta).forEach(k => { if (document.getElementById(k)) document.getElementById(k).value = p.meta[k]; });
+    }
+  } catch(e) {}
+  mbBody.innerHTML = '';
+  (d.mb || defaultData.mb).forEach(r => mbBody.appendChild(makeMbRowHtml(r)));
+  exBody.innerHTML = '';
+  (d.ex || defaultData.ex).forEach(r => exBody.appendChild(makeExRowHtml(r)));
+  recalc();
+}
+
+function resetAll() {
+  if (confirm('तुम्हाला खरोखर नवीन बिल सुरू करायचे आहे का?')) {
+    localStorage.removeItem(KEY);
+    location.reload();
+  }
+}
+
+loadState();
+</script>
+</body>
+</html>
