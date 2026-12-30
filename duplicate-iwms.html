@@ -3,42 +3,50 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Duplicate IWMS — बिल व e-MB तयार करण्याचे वर्कस्पेस</title>
+<title>Duplicate IWMS — बिल, Work Order व Bulk Upload वर्कस्पेस</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
   * { box-sizing: border-box; font-family: 'Segoe UI', 'Noto Sans Devanagari', Arial, sans-serif; }
   body { margin: 0; background: #f1f5f9; color: #0f172a; }
   .topbar { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; padding: 16px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
-  .topbar h1 { margin: 0; font-size: 22px; color: #fef08a; }
-  .topbar p { margin: 4px 0 0; font-size: 13.5px; color: #cbd5e1; }
+  .topbar h1 { margin: 0; font-size: 21px; color: #fef08a; }
+  .topbar p { margin: 4px 0 0; font-size: 13px; color: #cbd5e1; }
   .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .btn { border: none; border-radius: 8px; padding: 9px 14px; font-weight: bold; cursor: pointer; font-size: 13.5px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+  .btn { border: none; border-radius: 8px; padding: 8px 13px; font-weight: bold; cursor: pointer; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
   .btn-blue { background: #2563eb; color: #fff; }
   .btn-green { background: #16a34a; color: #fff; }
   .btn-amber { background: #f59e0b; color: #1e293b; }
   .btn-purple { background: #7c3aed; color: #fff; }
+  .btn-teal { background: #0d9488; color: #fff; }
   .btn-red { background: #dc2626; color: #fff; }
   .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 6px; }
-  .wrap { max-width: 1280px; margin: 18px auto; padding: 0 14px 50px; }
-  .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); border-top: 5px solid #1e3a8a; }
+  .wrap { max-width: 1300px; margin: 16px auto; padding: 0 14px 50px; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); border-top: 5px solid #1e3a8a; }
+  .card.teal { border-top-color: #0d9488; background: #f0fdfa; }
   .card.green { border-top-color: #16a34a; }
   .card.purple { border-top-color: #7c3aed; }
   .card.amber { border-top-color: #d97706; }
   .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
-  .card-head h2 { margin: 0; font-size: 18px; }
-  .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-  .field label { display: block; font-size: 12.5px; font-weight: bold; color: #334155; margin-bottom: 4px; }
-  .field input, .field select { width: 100%; padding: 8px 10px; border: 2px solid #cbd5e1; border-radius: 8px; background: #fef9c3; font-size: 14px; font-weight: 600; }
+  .card-head h2 { margin: 0; font-size: 17.5px; }
+  .upload-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .up-box { background: #fff; border: 2px dashed #0d9488; border-radius: 10px; padding: 12px; }
+  .up-box h3 { margin: 0 0 6px; font-size: 14.5px; color: #0f766e; }
+  .up-box p { margin: 0 0 8px; font-size: 12.5px; color: #475569; }
+  .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  .field label { display: block; font-size: 12px; font-weight: bold; color: #334155; margin-bottom: 4px; }
+  .field input, .field select { width: 100%; padding: 8px 10px; border: 2px solid #cbd5e1; border-radius: 8px; background: #fef9c3; font-size: 13.5px; font-weight: 600; }
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; min-width: 900px; }
-  th, td { border: 1px solid #cbd5e1; padding: 7px 6px; font-size: 13px; text-align: left; }
+  th, td { border: 1px solid #cbd5e1; padding: 6px; font-size: 13px; text-align: left; }
   th { background: #1e3a8a; color: #fff; text-align: center; }
   .card.purple th { background: #6d28d9; }
   .card.amber th { background: #b45309; }
-  td input, td select { width: 100%; padding: 5px 6px; border: 1px solid #cbd5e1; border-radius: 5px; background: #fef9c3; font-size: 13px; }
+  td input { width: 100%; padding: 5px 6px; border: 1px solid #cbd5e1; border-radius: 5px; background: #fef9c3; font-size: 13px; }
   td input.num { text-align: right; font-weight: bold; }
   .calc-cell { background: #dcfce7; font-weight: bold; text-align: right; padding-right: 8px; white-space: nowrap; }
   .toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fef08a; padding: 12px 18px; border-radius: 10px; font-weight: bold; font-size: 14px; display: none; z-index: 99; box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
-  .summary-pill { background: #dcfce7; border: 2px solid #16a34a; color: #14532d; padding: 8px 14px; border-radius: 10px; font-weight: bold; font-size: 15px; }
+  .summary-pill { background: #dcfce7; border: 2px solid #16a34a; color: #14532d; padding: 7px 13px; border-radius: 10px; font-weight: bold; font-size: 14px; }
+  .row-flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   @media print { .top-actions, .no-print { display: none !important; } body { background: #fff; } .card { box-shadow: none; border: 1px solid #94a3b8; } }
 </style>
 </head>
@@ -46,18 +54,68 @@
 
 <div class="topbar">
   <div>
-    <h1>🛠️ Duplicate IWMS — बिल व e-MB तयार करण्याचे वर्कस्पेस</h1>
-    <p>इथे संपूर्ण बिल तयार करा (आपोआप सेव्ह होते) ➔ प्रत्येक ओळीसमोरचा <b>📋 Copy</b> दाबून खऱ्या IWMS मध्ये Paste करा!</p>
+    <h1>🛠️ Duplicate IWMS — बिल, Work Order व Bulk Upload वर्कस्पेस</h1>
+    <p>Jagsons Smart Site मधून कामे आणा किंवा Excel (Single / Bulk) अपलोड करा ➔ बिल बनवून खऱ्या IWMS मध्ये Copy-Paste करा!</p>
   </div>
   <div class="top-actions">
-    <a class="btn btn-amber" href="./index.html">📖 A ते Z मार्गदर्शन</a>
+    <a class="btn btn-amber" href="./index.html">📖 मार्गदर्शन</a>
     <a class="btn btn-green" download="4_PMC_IWMS_Exact_Bill_CopyPaste_Format.xlsx" href="./4_PMC_IWMS_Exact_Bill_CopyPaste_Format.xlsx">📥 Excel फॉरमॅट</a>
     <button class="btn btn-purple" onclick="window.print()">🖨️ प्रिंट / PDF</button>
-    <button class="btn btn-red" onclick="resetAll()">🗑️ नवीन बिल सुरू करा</button>
+    <button class="btn btn-red" onclick="resetAll()">🗑️ नवीन बिल</button>
   </div>
 </div>
 
 <div class="wrap">
+  <!-- 0. SMART SYNC & UPLOAD HUB -->
+  <div class="card teal no-print">
+    <div class="card-head">
+      <h2>📤 ०. कामे व डेटा अपलोड करा (Single / Bulk / Jagsons Smart Site)</h2>
+      <div class="row-flex">
+        <label style="font-size:13px; font-weight:bold;">लोडेड काम निवडा:</label>
+        <select id="workPicker" style="padding:7px 10px; border-radius:8px; border:2px solid #0d9488; background:#fff; font-weight:bold; min-width:240px;" onchange="selectLoadedWork(this.value)">
+          <option value="">-- इथे अपलोड केलेली कामे दिसतील --</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="upload-grid">
+      <!-- Box 1: Jagsons Smart Site Sync -->
+      <div class="up-box">
+        <h3>🔗 १. Jagsons Smart Site मधून कामे आणा</h3>
+        <p>कालच्या DPR मधील सर्व कामांची नावे व कोड आपोआप येतील:</p>
+        <div class="row-flex">
+          <input id="jsPin" type="password" placeholder="PIN टाका" style="width:110px; padding:7px; border:2px solid #0d9488; border-radius:6px; background:#fef9c3;">
+          <button class="btn btn-teal btn-sm" onclick="fetchJagsonsWorks()">🔄 कामे आणा</button>
+        </div>
+        <small id="jsStatus" style="display:block; margin-top:6px; color:#0f766e; font-weight:bold;"></small>
+      </div>
+
+      <!-- Box 2: Bulk Work Orders Excel -->
+      <div class="up-box">
+        <h3>📦 २. Bulk Work Order / Abstract अपलोड (Excel)</h3>
+        <p>अनेक कामांची Excel (.xlsx / .csv) अपलोड करा (एकत्र सर्व कामे):</p>
+        <input type="file" accept=".xlsx,.xls,.csv" onchange="handleBulkWorks(event)" style="width:100%; font-size:12px;">
+        <button class="btn btn-blue btn-sm" style="margin-top:7px;" onclick="downloadSampleBulk()">⬇️ नमुना Bulk Excel घ्या</button>
+      </div>
+
+      <!-- Box 3: Single BOQ / Abstract Excel -->
+      <div class="up-box">
+        <h3>📄 ३. Single BOQ / Abstract अपलोड (Excel)</h3>
+        <p>एका कामाचे मोजमाप / Abstract Excel थेट खालील टेबलमध्ये भरा:</p>
+        <input type="file" accept=".xlsx,.xls,.csv" onchange="handleSingleBoq(event)" style="width:100%; font-size:12px;">
+      </div>
+
+      <!-- Box 4: Extra Items Excel & WO PDF -->
+      <div class="up-box">
+        <h3>➕ ४. Extra Sheet Excel / Work Order PDF</h3>
+        <p>Extra Items Excel अपलोड करा किंवा Work Order PDF पहा:</p>
+        <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExtraExcel(event)" style="width:100%; font-size:12px; margin-bottom:6px;">
+        <input type="file" accept=".pdf,image/*" onchange="handleWoPdf(event)" style="width:100%; font-size:12px;">
+        <div id="pdfPreviewLink" style="margin-top:5px;"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- 1. WORK DETAILS -->
   <div class="card">
     <div class="card-head">
@@ -189,7 +247,10 @@
 <div id="toast" class="toast"></div>
 
 <script>
-const KEY = 'pmc_dup_iwms_v1';
+const JAGSONS_API = "https://script.google.com/macros/s/AKfycby58D7pVxzi1pHlsThtHyxi-RghkIAlT9nB1Z4pYab1ESFomLmGIErjvImEOImOL8gSgg/exec";
+const KEY = 'pmc_dup_iwms_v2';
+let loadedWorks = [];
+
 const defaultData = {
   mb: [
     {no:'1', desc:'Excavation for road / trench', loc:'गल्ली क्र. १ ते २', n:1, l:20, b:2, h:0.5, unit:'Cum', rate:350},
@@ -205,7 +266,7 @@ function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.style.display = 'block';
-  setTimeout(() => t.style.display = 'none', 2500);
+  setTimeout(() => t.style.display = 'none', 2800);
 }
 
 function fmt(n) { return '₹' + n.toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2}); }
@@ -216,6 +277,159 @@ function qtyVal(n, l, b, h) {
   return v(n) * v(l) * v(b) * v(h);
 }
 
+// ===== 1. Jagsons Smart Site Fetch =====
+async function fetchJagsonsWorks() {
+  const pin = document.getElementById('jsPin').value.trim();
+  const st = document.getElementById('jsStatus');
+  if (!pin) { st.textContent = '⚠️ आधी तुमचा PIN टाका!'; return; }
+  st.textContent = '⏳ Jagsons Smart Site मधून कामे आणत आहे...';
+  try {
+    const res = await fetch(JAGSONS_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'projects', pin })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'PIN चुकीचा आहे');
+    loadedWorks = (data.projects || []).map(p => ({
+      name: p.name || '',
+      wo: p.code || p.id || '',
+      date: '',
+      tval: 500000,
+      tpct: -5
+    }));
+    populateWorkPicker();
+    st.textContent = `✅ ${loadedWorks.length} कामे लोड झाली! वरून काम निवडा.`;
+    showToast(`✅ Jagsons Smart Site मधून ${loadedWorks.length} कामे आली!`);
+  } catch (err) {
+    st.textContent = '❌ त्रुटी: ' + err.message;
+  }
+}
+
+function populateWorkPicker() {
+  const sel = document.getElementById('workPicker');
+  sel.innerHTML = '<option value="">-- काम निवडा (' + loadedWorks.length + ' कामे उपलब्ध) --</option>';
+  loadedWorks.forEach((w, idx) => {
+    const opt = document.createElement('option');
+    opt.value = idx;
+    opt.textContent = `${w.wo ? w.wo + ' — ' : ''}${w.name}`;
+    sel.appendChild(opt);
+  });
+}
+
+function selectLoadedWork(idx) {
+  if (idx === '') return;
+  const w = loadedWorks[Number(idx)];
+  if (!w) return;
+  if (w.name) w_name.value = w.name;
+  if (w.wo) w_wo.value = w.wo;
+  if (w.date) w_date.value = w.date;
+  if (w.tval) w_tval.value = w.tval;
+  if (w.tpct !== undefined && w.tpct !== '') w_tpct.value = w.tpct;
+  recalc();
+  showToast('✅ कामाची माहिती भरली: ' + w.name);
+}
+
+// ===== 2. Excel Readers (SheetJS) =====
+function readExcelRows(file, cb) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+    cb(rows);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function pick(row, keys, def='') {
+  for (const k of Object.keys(row)) {
+    const kl = k.toLowerCase().trim();
+    if (keys.some(x => kl.includes(x))) return row[k];
+  }
+  return def;
+}
+
+function handleBulkWorks(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  readExcelRows(f, rows => {
+    loadedWorks = rows.map(r => ({
+      name: pick(r, ['work name', 'work', 'कामाचे नाव', 'project', 'name']),
+      wo: pick(r, ['work order', 'wo', 'वर्क ऑर्डर', 'code', 'tender']),
+      date: pick(r, ['date', 'तारीख', 'वर्क डेट']),
+      tval: Number(pick(r, ['tender value', 'amount', 'रक्कम', 'estimate'], 500000)) || 500000,
+      tpct: Number(pick(r, ['%', 'percent', 'टक्के'], -5)) || 0
+    })).filter(w => w.name || w.wo);
+    populateWorkPicker();
+    if (loadedWorks.length) selectLoadedWork(0);
+    showToast(`✅ Bulk मध्ये ${loadedWorks.length} कामे अपलोड झाली!`);
+  });
+}
+
+function handleSingleBoq(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  readExcelRows(f, rows => {
+    const mapped = rows.map((r, i) => ({
+      no: pick(r, ['boq', 'item no', 'sr', 'क्र'], i + 1),
+      desc: pick(r, ['desc', 'particular', 'तपशील', 'कामाचे नाव', 'item']),
+      loc: pick(r, ['loc', 'ठिकाण', 'site'], ''),
+      n: pick(r, ['no', 'nos', 'नग'], 1),
+      l: pick(r, ['length', 'लांबी', 'l'], ''),
+      b: pick(r, ['breadth', 'width', 'रुंदी', 'b'], ''),
+      h: pick(r, ['height', 'depth', 'उंची', 'खोली', 'h'], ''),
+      unit: pick(r, ['unit', 'युनिट'], 'Cum'),
+      rate: pick(r, ['rate', 'दर'], 0)
+    })).filter(x => x.desc);
+    if (mapped.length) {
+      mbBody.innerHTML = '';
+      mapped.forEach(r => mbBody.appendChild(makeMbRowHtml(r)));
+      recalc();
+      showToast(`✅ ${mapped.length} BOQ / Abstract ओळी अपलोड झाल्या!`);
+    }
+  });
+}
+
+function handleExtraExcel(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  readExcelRows(f, rows => {
+    const mapped = rows.map((r, i) => ({
+      no: pick(r, ['ei', 'item no', 'sr', 'क्र'], 'EI-' + (i + 1)),
+      desc: pick(r, ['desc', 'particular', 'तपशील', 'item']),
+      n: pick(r, ['no', 'nos', 'नग'], 1),
+      l: pick(r, ['length', 'लांबी', 'l'], ''),
+      b: pick(r, ['breadth', 'width', 'रुंदी', 'b'], ''),
+      h: pick(r, ['height', 'depth', 'उंची', 'h'], ''),
+      unit: pick(r, ['unit', 'युनिट'], 'Nos'),
+      rate: pick(r, ['rate', 'दर'], 0)
+    })).filter(x => x.desc);
+    if (mapped.length) {
+      exBody.innerHTML = '';
+      mapped.forEach(r => exBody.appendChild(makeExRowHtml(r)));
+      recalc();
+      showToast(`✅ ${mapped.length} Extra Items अपलोड झाले!`);
+    }
+  });
+}
+
+function handleWoPdf(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f);
+  document.getElementById('pdfPreviewLink').innerHTML = `<a class="btn btn-amber btn-sm" href="${url}" target="_blank">👁️ ${f.name} पहा</a>`;
+  showToast('📄 फाईल पाहण्यासाठी तयार आहे!');
+}
+
+function downloadSampleBulk() {
+  const sample = [
+    {"Work Order No": "PMC/WO/2026/001", "Work Date": "2026-12-01", "Work Name": "प्रभाग १० रस्ता डांबरीकरण", "Tender Value": 850000, "Tender %": -5},
+    {"Work Order No": "PMC/WO/2026/002", "Work Date": "2026-12-05", "Work Name": "प्रभाग १२ फुटपाथ पेव्हर ब्लॉक", "Tender Value": 620000, "Tender %": -3.5}
+  ];
+  const ws = XLSX.utils.json_to_sheet(sample);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Bulk_Works");
+  XLSX.writeFile(wb, "Sample_Bulk_Work_Orders.xlsx");
+}
+
+// ===== 3. Table Rows & Calculations =====
 function makeMbRowHtml(r = {no:'', desc:'', loc:'', n:1, l:'', b:'', h:'', unit:'Cum', rate:0}) {
   const tr = document.createElement('tr');
   tr.innerHTML = `
@@ -257,16 +471,15 @@ function makeExRowHtml(r = {no:'', desc:'', n:1, l:'', b:'', h:'', unit:'Nos', r
   return tr;
 }
 
-function addMbRow() { document.getElementById('mbBody').appendChild(makeMbRowHtml()); recalc(); }
-function addExRow() { document.getElementById('exBody').appendChild(makeExRowHtml()); recalc(); }
+function addMbRow() { mbBody.appendChild(makeMbRowHtml()); recalc(); }
+function addExRow() { exBody.appendChild(makeExRowHtml()); recalc(); }
 function delRow(btn) { btn.closest('tr').remove(); recalc(); }
 
 function copyRow(btn) {
   const tr = btn.closest('tr');
   const vals = [...tr.querySelectorAll('input')].map(i => i.value);
   const qty = tr.querySelector('.qty').textContent;
-  const text = vals.join('\t') + '\tQty: ' + qty;
-  navigator.clipboard.writeText(text).then(() => showToast('✅ ओळ Copy झाली! आता IWMS मध्ये Paste (Ctrl+V) करा.'));
+  navigator.clipboard.writeText(vals.join('\t') + '\tQty: ' + qty).then(() => showToast('✅ ओळ Copy झाली! आता IWMS मध्ये Paste (Ctrl+V) करा.'));
 }
 
 function copyAbstract() {
@@ -284,7 +497,7 @@ function recalc() {
     tr.querySelector('.amt').textContent = fmt(a);
     mbSum += a;
   });
-  document.getElementById('mbTotal').textContent = fmt(mbSum);
+  mbTotal.textContent = fmt(mbSum);
 
   let exSum = 0;
   document.querySelectorAll('#exBody tr').forEach(tr => {
@@ -295,10 +508,10 @@ function recalc() {
     tr.querySelector('.amt').textContent = fmt(a);
     exSum += a;
   });
-  document.getElementById('exTotal').textContent = fmt(exSum);
+  exTotal.textContent = fmt(exSum);
 
-  const tVal = Number(document.getElementById('w_tval').value) || 0;
-  const tPct = Number(document.getElementById('w_tpct').value) || 0;
+  const tVal = Number(w_tval.value) || 0;
+  const tPct = Number(w_tpct.value) || 0;
   const tendAmt = mbSum * (tPct / 100);
   const netWork = mbSum + tendAmt + exSum;
   const billPct = tVal > 0 ? (netWork / tVal) * 100 : 0;
@@ -342,7 +555,7 @@ function saveState() {
     return {no:i[0].value, desc:i[1].value, n:i[2].value, l:i[3].value, b:i[4].value, h:i[5].value, unit:i[6].value, rate:i[7].value};
   });
   const meta = {w_name:w_name.value, w_contr:w_contr.value, w_wo:w_wo.value, w_date:w_date.value, w_billtype:w_billtype.value, w_billdate:w_billdate.value, w_tval:w_tval.value, w_tpct:w_tpct.value};
-  localStorage.setItem(KEY, JSON.stringify({mb, ex, meta}));
+  localStorage.setItem(KEY, JSON.stringify({mb, ex, meta, loadedWorks}));
 }
 
 function loadState() {
@@ -352,6 +565,7 @@ function loadState() {
     if (saved) {
       const p = JSON.parse(saved);
       d = p;
+      if (p.loadedWorks) { loadedWorks = p.loadedWorks; populateWorkPicker(); }
       if (p.meta) Object.keys(p.meta).forEach(k => { if (document.getElementById(k)) document.getElementById(k).value = p.meta[k]; });
     }
   } catch(e) {}
