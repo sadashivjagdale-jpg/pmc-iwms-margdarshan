@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Duplicate IWMS — बिल, Work Order व Bulk Upload वर्कस्पेस</title>
+<title>Duplicate IWMS — ऑटोमॅटिक बिल, सेव्ह फोल्डर व डाउनलोड</title>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
   * { box-sizing: border-box; font-family: 'Segoe UI', 'Noto Sans Devanagari', Arial, sans-serif; }
   body { margin: 0; background: #f1f5f9; color: #0f172a; }
-  .topbar { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; padding: 16px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
-  .topbar h1 { margin: 0; font-size: 21px; color: #fef08a; }
+  .topbar { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; padding: 14px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .topbar h1 { margin: 0; font-size: 20px; color: #fef08a; }
   .topbar p { margin: 4px 0 0; font-size: 13px; color: #cbd5e1; }
   .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .btn { border: none; border-radius: 8px; padding: 8px 13px; font-weight: bold; cursor: pointer; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
@@ -20,18 +20,22 @@
   .btn-teal { background: #0d9488; color: #fff; }
   .btn-red { background: #dc2626; color: #fff; }
   .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 6px; }
-  .wrap { max-width: 1300px; margin: 16px auto; padding: 0 14px 50px; }
+  .wrap { max-width: 1320px; margin: 16px auto; padding: 0 14px 50px; }
   .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); border-top: 5px solid #1e3a8a; }
   .card.teal { border-top-color: #0d9488; background: #f0fdfa; }
+  .card.folder { border-top-color: #2563eb; background: #eff6ff; }
   .card.green { border-top-color: #16a34a; }
   .card.purple { border-top-color: #7c3aed; }
   .card.amber { border-top-color: #d97706; }
   .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
   .card-head h2 { margin: 0; font-size: 17.5px; }
-  .upload-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .upload-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
   .up-box { background: #fff; border: 2px dashed #0d9488; border-radius: 10px; padding: 12px; }
   .up-box h3 { margin: 0 0 6px; font-size: 14.5px; color: #0f766e; }
   .up-box p { margin: 0 0 8px; font-size: 12.5px; color: #475569; }
+  .folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .folder-item { background: #fff; border: 2px solid #93c5fd; border-radius: 10px; padding: 11px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+  .folder-item.active { border-color: #16a34a; background: #f0fdf4; }
   .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
   .field label { display: block; font-size: 12px; font-weight: bold; color: #334155; margin-bottom: 4px; }
   .field input, .field select { width: 100%; padding: 8px 10px; border: 2px solid #cbd5e1; border-radius: 8px; background: #fef9c3; font-size: 13.5px; font-weight: 600; }
@@ -54,35 +58,34 @@
 
 <div class="topbar">
   <div>
-    <h1>🛠️ Duplicate IWMS — बिल, Work Order व Bulk Upload वर्कस्पेस</h1>
-    <p>Jagsons Smart Site मधून कामे आणा किंवा Excel (Single / Bulk) अपलोड करा ➔ बिल बनवून खऱ्या IWMS मध्ये Copy-Paste करा!</p>
+    <h1>🛠️ Duplicate IWMS — ऑटोमॅटिक बिल, सेव्ह फोल्डर व डाउनलोड</h1>
+    <p>Work Order व Abstract अपलोड करा ➔ प्रत्येक कामाचा डेटा आपोआप त्या कामात सेव्ह होतो ➔ तयार बिल Excel डाउनलोड करा!</p>
   </div>
   <div class="top-actions">
-    <a class="btn btn-amber" href="./index.html">📖 मार्गदर्शन</a>
-    <a class="btn btn-green" download="4_PMC_IWMS_Exact_Bill_CopyPaste_Format.xlsx" href="./4_PMC_IWMS_Exact_Bill_CopyPaste_Format.xlsx">📥 Excel फॉरमॅट</a>
+    <button class="btn btn-green" onclick="saveCurrentWorkToFolder()">💾 हे काम फोल्डरमध्ये सेव्ह करा</button>
+    <button class="btn btn-amber" onclick="downloadCurrentBillExcel()">📥 हे बिल Excel डाउनलोड करा</button>
     <button class="btn btn-purple" onclick="window.print()">🖨️ प्रिंट / PDF</button>
-    <button class="btn btn-red" onclick="resetAll()">🗑️ नवीन बिल</button>
+    <a class="btn btn-blue" href="./index.html">📖 मार्गदर्शन</a>
   </div>
 </div>
 
 <div class="wrap">
-  <!-- 0. SMART SYNC & UPLOAD HUB -->
+  <!-- 0. UPLOAD HUB -->
   <div class="card teal no-print">
     <div class="card-head">
-      <h2>📤 ०. कामे व डेटा अपलोड करा (Single / Bulk / Jagsons Smart Site)</h2>
+      <h2>📤 ०. Work Order व Abstract अपलोड करा (टाईप न करता ऑटोमॅटिक!)</h2>
       <div class="row-flex">
-        <label style="font-size:13px; font-weight:bold;">लोडेड काम निवडा:</label>
-        <select id="workPicker" style="padding:7px 10px; border-radius:8px; border:2px solid #0d9488; background:#fff; font-weight:bold; min-width:240px;" onchange="selectLoadedWork(this.value)">
-          <option value="">-- इथे अपलोड केलेली कामे दिसतील --</option>
+        <label style="font-size:13px; font-weight:bold;">काम निवडा:</label>
+        <select id="workPicker" style="padding:7px 10px; border-radius:8px; border:2px solid #0d9488; background:#fff; font-weight:bold; min-width:250px;" onchange="switchWork(this.value)">
+          <option value="">-- नवीन / अपलोड केलेले काम निवडा --</option>
         </select>
       </div>
     </div>
 
     <div class="upload-grid">
-      <!-- Box 1: Jagsons Smart Site Sync -->
       <div class="up-box">
         <h3>🔗 १. Jagsons Smart Site मधून कामे आणा</h3>
-        <p>कालच्या DPR मधील सर्व कामांची नावे व कोड आपोआप येतील:</p>
+        <p>PIN टाका — सर्व कामांची नावे व कोड आपोआप फोल्डरमध्ये येतील:</p>
         <div class="row-flex">
           <input id="jsPin" type="password" placeholder="PIN टाका" style="width:110px; padding:7px; border:2px solid #0d9488; border-radius:6px; background:#fef9c3;">
           <button class="btn btn-teal btn-sm" onclick="fetchJagsonsWorks()">🔄 कामे आणा</button>
@@ -90,22 +93,19 @@
         <small id="jsStatus" style="display:block; margin-top:6px; color:#0f766e; font-weight:bold;"></small>
       </div>
 
-      <!-- Box 2: Bulk Work Orders Excel -->
       <div class="up-box">
-        <h3>📦 २. Bulk Work Order / Abstract अपलोड (Excel)</h3>
-        <p>अनेक कामांची Excel (.xlsx / .csv) अपलोड करा (एकत्र सर्व कामे):</p>
+        <h3>📦 २. Work Order अपलोड (Single / Bulk Excel)</h3>
+        <p>वर्क ऑर्डर Excel अपलोड करा — सर्व कामे फोल्डरमध्ये आपोआप तयार होतील:</p>
         <input type="file" accept=".xlsx,.xls,.csv" onchange="handleBulkWorks(event)" style="width:100%; font-size:12px;">
-        <button class="btn btn-blue btn-sm" style="margin-top:7px;" onclick="downloadSampleBulk()">⬇️ नमुना Bulk Excel घ्या</button>
+        <button class="btn btn-blue btn-sm" style="margin-top:7px;" onclick="downloadSampleBulk()">⬇️ नमुना Work Order Excel</button>
       </div>
 
-      <!-- Box 3: Single BOQ / Abstract Excel -->
       <div class="up-box">
-        <h3>📄 ३. Single BOQ / Abstract अपलोड (Excel)</h3>
-        <p>एका कामाचे मोजमाप / Abstract Excel थेट खालील टेबलमध्ये भरा:</p>
+        <h3>📄 ३. Abstract / BOQ अपलोड (Auto-Match!)</h3>
+        <p>Abstract Excel अपलोड करा — सध्याच्या कामात (किंवा WO क्र. नुसार) आपोआप भरेल:</p>
         <input type="file" accept=".xlsx,.xls,.csv" onchange="handleSingleBoq(event)" style="width:100%; font-size:12px;">
       </div>
 
-      <!-- Box 4: Extra Items Excel & WO PDF -->
       <div class="up-box">
         <h3>➕ ४. Extra Sheet Excel / Work Order PDF</h3>
         <p>Extra Items Excel अपलोड करा किंवा Work Order PDF पहा:</p>
@@ -116,6 +116,18 @@
     </div>
   </div>
 
+  <!-- 0B. SAVED BILLS FOLDER -->
+  <div class="card folder no-print">
+    <div class="card-head">
+      <h2>📁 सेव्ह केलेल्या बिलांचा फोल्डर (Saved Bills Folder — <span id="folderCount">0</span> कामे)</h2>
+      <div class="row-flex">
+        <button class="btn btn-blue btn-sm" onclick="exportAllFolderBackup()">💾 संपूर्ण फोल्डर बॅकअप डाउनलोड (.json)</button>
+        <label class="btn btn-teal btn-sm" style="cursor:pointer;">📂 बॅकअप परत आणा <input type="file" accept=".json" onchange="importFolderBackup(event)" style="display:none;"></label>
+      </div>
+    </div>
+    <div id="folderGrid" class="folder-grid"></div>
+  </div>
+
   <!-- 1. WORK DETAILS -->
   <div class="card">
     <div class="card-head">
@@ -123,17 +135,17 @@
       <div class="summary-pill">या बिलाचे काम: <span id="billPctBadge">0.00%</span></div>
     </div>
     <div class="meta-grid">
-      <div class="field"><label>कामाचे नाव (Work Name)</label><input id="w_name" value="प्रभाग क्र. ___ मधील रस्ता / फुटपाथ दुरुस्ती" oninput="saveState()"></div>
-      <div class="field"><label>ठेकेदाराचे नाव (Contractor)</label><input id="w_contr" value="तुमच्या फर्मचे नाव" oninput="saveState()"></div>
-      <div class="field"><label>वर्क ऑर्डर क्र. (Work Order No.)</label><input id="w_wo" value="PMC/WO/2026/001" oninput="saveState()"></div>
-      <div class="field"><label>वर्क ऑर्डर तारीख (Work Date)</label><input id="w_date" type="date" value="2026-12-01" oninput="saveState()"></div>
+      <div class="field"><label>कामाचे नाव (Work Name)</label><input id="w_name" value="प्रभाग क्र. ___ मधील रस्ता / फुटपाथ दुरुस्ती" oninput="recalc()"></div>
+      <div class="field"><label>ठेकेदाराचे नाव (Contractor)</label><input id="w_contr" value="तुमच्या फर्मचे नाव" oninput="recalc()"></div>
+      <div class="field"><label>वर्क ऑर्डर क्र. (Work Order No.)</label><input id="w_wo" value="PMC/WO/2026/001" oninput="recalc()"></div>
+      <div class="field"><label>वर्क ऑर्डर तारीख (Work Date)</label><input id="w_date" type="date" value="2026-12-01" oninput="recalc()"></div>
       <div class="field">
         <label>बिलाचा प्रकार (Bill Type)</label>
-        <select id="w_billtype" onchange="saveState()">
+        <select id="w_billtype" onchange="recalc()">
           <option>1st RA Bill</option><option>2nd RA Bill</option><option>3rd RA Bill</option><option>Final Bill</option>
         </select>
       </div>
-      <div class="field"><label>बिल तारीख (Bill Date)</label><input id="w_billdate" type="date" value="2026-12-30" oninput="saveState()"></div>
+      <div class="field"><label>बिल तारीख (Bill Date)</label><input id="w_billdate" type="date" value="2026-12-30" oninput="recalc()"></div>
       <div class="field"><label>टेंडर एकूण रक्कम (Tender Value ₹)</label><input id="w_tval" type="number" value="500000" oninput="recalc()"></div>
       <div class="field"><label>टेंडर % (Below असेल तर -5 लिहा)</label><input id="w_tpct" type="number" step="0.01" value="-5" oninput="recalc()"></div>
     </div>
@@ -214,7 +226,10 @@
   <div class="card amber">
     <div class="card-head">
       <h2>४. बिल ॲबस्ट्रॅक्ट आणि टॅक्सेस (Bill Abstract & Taxes)</h2>
-      <button class="btn btn-amber no-print" onclick="copyAbstract()">📋 संपूर्ण Abstract Copy करा</button>
+      <div class="row-flex no-print">
+        <button class="btn btn-amber" onclick="copyAbstract()">📋 Abstract Copy करा</button>
+        <button class="btn btn-green" onclick="downloadCurrentBillExcel()">📥 तयार बिल Excel डाउनलोड करा</button>
+      </div>
     </div>
     <div class="table-wrap">
       <table style="min-width:650px;">
@@ -248,19 +263,18 @@
 
 <script>
 const JAGSONS_API = "https://script.google.com/macros/s/AKfycby58D7pVxzi1pHlsThtHyxi-RghkIAlT9nB1Z4pYab1ESFomLmGIErjvImEOImOL8gSgg/exec";
-const KEY = 'pmc_dup_iwms_v2';
-let loadedWorks = [];
+const FOLDER_KEY = 'pmc_iwms_saved_folder_v1';
+let savedFolder = {}; // keyed by WO No (or work key)
+let activeWorkKey = '';
 
-const defaultData = {
-  mb: [
-    {no:'1', desc:'Excavation for road / trench', loc:'गल्ली क्र. १ ते २', n:1, l:20, b:2, h:0.5, unit:'Cum', rate:350},
-    {no:'2', desc:'Providing & laying PCC 1:4:8', loc:'चेंबर जवळ', n:1, l:10, b:1.5, h:0.1, unit:'Cum', rate:4500},
-    {no:'3', desc:'Fixing Interlocking Paver Blocks', loc:'फुटपाथ डावी बाजू', n:2, l:15, b:1.5, h:'', unit:'Sqm', rate:750}
-  ],
-  ex: [
-    {no:'EI-1', desc:'जुने चेंबर दुरुस्ती (JE मंजूर)', n:2, l:'', b:'', h:'', unit:'Nos', rate:3500}
-  ]
-};
+const sampleMb = [
+  {no:'1', desc:'Excavation for road / trench', loc:'गल्ली क्र. १ ते २', n:1, l:20, b:2, h:0.5, unit:'Cum', rate:350},
+  {no:'2', desc:'Providing & laying PCC 1:4:8', loc:'चेंबर जवळ', n:1, l:10, b:1.5, h:0.1, unit:'Cum', rate:4500},
+  {no:'3', desc:'Fixing Interlocking Paver Blocks', loc:'फुटपाथ डावी बाजू', n:2, l:15, b:1.5, h:'', unit:'Sqm', rate:750}
+];
+const sampleEx = [
+  {no:'EI-1', desc:'जुने चेंबर दुरुस्ती (JE मंजूर)', n:2, l:'', b:'', h:'', unit:'Nos', rate:3500}
+];
 
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -277,6 +291,166 @@ function qtyVal(n, l, b, h) {
   return v(n) * v(l) * v(b) * v(h);
 }
 
+// ===== Saved Folder Management =====
+function getCurrentPayload() {
+  const mb = [...document.querySelectorAll('#mbBody tr')].map(tr => {
+    const i = tr.querySelectorAll('input');
+    return {no:i[0].value, desc:i[1].value, loc:i[2].value, n:i[3].value, l:i[4].value, b:i[5].value, h:i[6].value, unit:i[7].value, rate:i[8].value};
+  });
+  const ex = [...document.querySelectorAll('#exBody tr')].map(tr => {
+    const i = tr.querySelectorAll('input');
+    return {no:i[0].value, desc:i[1].value, n:i[2].value, l:i[3].value, b:i[4].value, h:i[5].value, unit:i[6].value, rate:i[7].value};
+  });
+  const meta = {
+    w_name:w_name.value, w_contr:w_contr.value, w_wo:w_wo.value.trim() || 'PMC-WORK-1',
+    w_date:w_date.value, w_billtype:w_billtype.value, w_billdate:w_billdate.value,
+    w_tval:w_tval.value, w_tpct:w_tpct.value,
+    t_gst:t_gst.value, t_sd:t_sd.value, t_cess:t_cess.value, t_ittds:t_ittds.value, t_gtds:t_gtds.value, t_roy:t_roy.value, t_ins:t_ins.value
+  };
+  return { meta, mb, ex, netPay: a_netpay.textContent, billPct: billPctBadge.textContent, updatedAt: new Date().toLocaleString('en-IN') };
+}
+
+function saveCurrentWorkToFolder(silent=false) {
+  const payload = getCurrentPayload();
+  const key = payload.meta.w_wo;
+  activeWorkKey = key;
+  savedFolder[key] = payload;
+  localStorage.setItem(FOLDER_KEY, JSON.stringify({ activeWorkKey, savedFolder }));
+  renderFolderUI();
+  if (!silent) showToast(`💾 '${key}' फोल्डरमध्ये सेव्ह झाले!`);
+}
+
+function switchWork(key) {
+  if (!key || !savedFolder[key]) return;
+  activeWorkKey = key;
+  const d = savedFolder[key];
+  if (d.meta) Object.keys(d.meta).forEach(k => { if (document.getElementById(k)) document.getElementById(k).value = d.meta[k]; });
+  mbBody.innerHTML = '';
+  (d.mb && d.mb.length ? d.mb : [{no:'1', desc:'', loc:'', n:1, l:'', b:'', h:'', unit:'Cum', rate:0}]).forEach(r => mbBody.appendChild(makeMbRowHtml(r)));
+  exBody.innerHTML = '';
+  (d.ex && d.ex.length ? d.ex : []).forEach(r => exBody.appendChild(makeExRowHtml(r)));
+  recalc(true);
+  renderFolderUI();
+  showToast(`📂 '${key}' काम उघडले!`);
+}
+
+function deleteFromFolder(key) {
+  if (!confirm(`'${key}' हे बिल फोल्डरमधून काढायचे का?`)) return;
+  delete savedFolder[key];
+  localStorage.setItem(FOLDER_KEY, JSON.stringify({ activeWorkKey, savedFolder }));
+  renderFolderUI();
+}
+
+function renderFolderUI() {
+  const keys = Object.keys(savedFolder);
+  document.getElementById('folderCount').textContent = keys.length;
+  const sel = document.getElementById('workPicker');
+  sel.innerHTML = '<option value="">-- काम निवडा (' + keys.length + ' कामे फोल्डरमध्ये) --</option>';
+  const grid = document.getElementById('folderGrid');
+  grid.innerHTML = '';
+
+  keys.forEach(k => {
+    const item = savedFolder[k];
+    const opt = document.createElement('option');
+    opt.value = k;
+    opt.textContent = `${k} — ${item.meta.w_name || ''}`;
+    if (k === activeWorkKey) opt.selected = true;
+    sel.appendChild(opt);
+
+    const div = document.createElement('div');
+    div.className = 'folder-item' + (k === activeWorkKey ? ' active' : '');
+    div.innerHTML = `
+      <div>
+        <div style="font-weight:bold; color:#1e3a8a; font-size:14px;">📁 ${k}</div>
+        <div style="font-size:13px; color:#334155; margin-top:2px;">${item.meta.w_name || ''}</div>
+        <div style="font-size:12px; color:#15803d; font-weight:bold; margin-top:4px;">${item.meta.w_billtype || ''} | ${item.billPct || '0%'} | ${item.netPay || '₹0.00'}</div>
+      </div>
+      <div class="row-flex">
+        <button class="btn btn-blue btn-sm" onclick="switchWork('${k.replace(/'/g, "\\'")}')">📂 उघडा</button>
+        <button class="btn btn-green btn-sm" onclick="switchWork('${k.replace(/'/g, "\\'")}'); downloadCurrentBillExcel()">📥 Excel</button>
+        <button class="btn btn-red btn-sm" onclick="deleteFromFolder('${k.replace(/'/g, "\\'")}')">🗑️</button>
+      </div>`;
+    grid.appendChild(div);
+  });
+}
+
+// ===== Download Current Bill as Real Multi-Sheet Excel =====
+function downloadCurrentBillExcel() {
+  const p = getCurrentPayload();
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Work Info + e-MB
+  const mbData = [
+    ["Work Name", p.meta.w_name, "Work Order No", p.meta.w_wo, "Work Date", p.meta.w_date],
+    ["Contractor", p.meta.w_contr, "Bill Type", p.meta.w_billtype, "Bill Date", p.meta.w_billdate],
+    ["Tender Value", Number(p.meta.w_tval)||0, "Tender %", Number(p.meta.w_tpct)||0, "Bill %", p.billPct],
+    [],
+    ["BOQ No", "Description", "Location", "No", "L", "B", "H", "Total Qty", "Unit", "Rate", "Amount"]
+  ];
+  p.mb.forEach(r => {
+    const q = qtyVal(r.n, r.l, r.b, r.h);
+    const a = q * (Number(r.rate)||0);
+    mbData.push([r.no, r.desc, r.loc, Number(r.n)||0, Number(r.l)||0, Number(r.b)||0, Number(r.h)||0, Number(q.toFixed(2)), r.unit, Number(r.rate)||0, Number(a.toFixed(2))]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mbData), "e-MB_Measurements");
+
+  // Sheet 2: Extra Items
+  const exData = [["EI No", "Description", "No", "L", "B", "H", "Total Qty", "Unit", "Rate", "Amount"]];
+  p.ex.forEach(r => {
+    const q = qtyVal(r.n, r.l, r.b, r.h);
+    const a = q * (Number(r.rate)||0);
+    exData.push([r.no, r.desc, Number(r.n)||0, Number(r.l)||0, Number(r.b)||0, Number(r.h)||0, Number(q.toFixed(2)), r.unit, Number(r.rate)||0, Number(a.toFixed(2))]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(exData), "Extra_Items");
+
+  // Sheet 3: Abstract & Taxes
+  const absData = [
+    ["Particulars", "Rate / %", "Amount"],
+    ["Total BOQ Work Done", "-", a_boq.textContent],
+    ["Tender %", a_tpct_lbl.textContent, a_tend.textContent],
+    ["Extra Items", "-", a_extra.textContent],
+    ["Net Work Value", a_billpct.textContent, a_netw.textContent],
+    ["GST (+)", p.meta.t_gst + "%", a_gst.textContent],
+    ["GROSS BILL WITH GST", "-", a_gross.textContent],
+    ["SD (-)", p.meta.t_sd + "%", a_sd.textContent],
+    ["Labour Cess (-)", p.meta.t_cess + "%", a_cess.textContent],
+    ["Income Tax TDS (-)", p.meta.t_ittds + "%", a_ittds.textContent],
+    ["GST TDS (-)", p.meta.t_gtds + "%", a_gtds.textContent],
+    ["Royalty (-)", "-", a_roy.textContent],
+    ["Insurance / Testing (-)", "-", a_ins.textContent],
+    ["NET PAYABLE", "-", a_netpay.textContent]
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(absData), "Bill_Abstract_Taxes");
+
+  const safeName = (p.meta.w_wo || 'PMC_Bill').replace(/[^a-zA-Z0-9_-]/g, '_');
+  XLSX.writeFile(wb, `${safeName}_${p.meta.w_billtype.replace(/\s+/g,'_')}.xlsx`);
+  showToast(`📥 '${safeName}.xlsx' डाउनलोड झाले!`);
+}
+
+function exportAllFolderBackup() {
+  const blob = new Blob([JSON.stringify(savedFolder, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `PMC_IWMS_Folder_Backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  showToast('💾 संपूर्ण फोल्डर बॅकअप डाउनलोड झाला!');
+}
+
+function importFolderBackup(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      Object.assign(savedFolder, data);
+      const first = Object.keys(savedFolder)[0];
+      if (first) switchWork(first);
+      showToast('✅ फोल्डर बॅकअप परत आला!');
+    } catch(err) { alert('चुकीची बॅकअप फाईल!'); }
+  };
+  r.readAsText(f);
+}
+
 // ===== 1. Jagsons Smart Site Fetch =====
 async function fetchJagsonsWorks() {
   const pin = document.getElementById('jsPin').value.trim();
@@ -291,43 +465,22 @@ async function fetchJagsonsWorks() {
     });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || 'PIN चुकीचा आहे');
-    loadedWorks = (data.projects || []).map(p => ({
-      name: p.name || '',
-      wo: p.code || p.id || '',
-      date: '',
-      tval: 500000,
-      tpct: -5
-    }));
-    populateWorkPicker();
-    st.textContent = `✅ ${loadedWorks.length} कामे लोड झाली! वरून काम निवडा.`;
-    showToast(`✅ Jagsons Smart Site मधून ${loadedWorks.length} कामे आली!`);
+    const projs = data.projects || [];
+    projs.forEach((p, idx) => {
+      const key = (p.code || p.id || ('JS-' + (idx+1))).trim();
+      if (!savedFolder[key]) {
+        savedFolder[key] = {
+          meta: { w_name: p.name||'', w_contr: w_contr.value, w_wo: key, w_date: w_date.value, w_billtype: '1st RA Bill', w_billdate: w_billdate.value, w_tval: 500000, w_tpct: -5, t_gst:18, t_sd:5, t_cess:1, t_ittds:2, t_gtds:2, t_roy:0, t_ins:0 },
+          mb: [], ex: [], netPay: '₹0.00', billPct: '0.00%'
+        };
+      }
+    });
+    const firstKey = projs[0] ? (projs[0].code || projs[0].id || 'JS-1').trim() : '';
+    if (firstKey) switchWork(firstKey);
+    st.textContent = `✅ ${projs.length} कामे फोल्डरमध्ये सेव्ह झाली!`;
   } catch (err) {
     st.textContent = '❌ त्रुटी: ' + err.message;
   }
-}
-
-function populateWorkPicker() {
-  const sel = document.getElementById('workPicker');
-  sel.innerHTML = '<option value="">-- काम निवडा (' + loadedWorks.length + ' कामे उपलब्ध) --</option>';
-  loadedWorks.forEach((w, idx) => {
-    const opt = document.createElement('option');
-    opt.value = idx;
-    opt.textContent = `${w.wo ? w.wo + ' — ' : ''}${w.name}`;
-    sel.appendChild(opt);
-  });
-}
-
-function selectLoadedWork(idx) {
-  if (idx === '') return;
-  const w = loadedWorks[Number(idx)];
-  if (!w) return;
-  if (w.name) w_name.value = w.name;
-  if (w.wo) w_wo.value = w.wo;
-  if (w.date) w_date.value = w.date;
-  if (w.tval) w_tval.value = w.tval;
-  if (w.tpct !== undefined && w.tpct !== '') w_tpct.value = w.tpct;
-  recalc();
-  showToast('✅ कामाची माहिती भरली: ' + w.name);
 }
 
 // ===== 2. Excel Readers (SheetJS) =====
@@ -336,8 +489,7 @@ function readExcelRows(file, cb) {
   reader.onload = e => {
     const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
     const ws = wb.Sheets[wb.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
-    cb(rows);
+    cb(XLSX.utils.sheet_to_json(ws, { defval: '' }));
   };
   reader.readAsArrayBuffer(file);
 }
@@ -353,38 +505,83 @@ function pick(row, keys, def='') {
 function handleBulkWorks(ev) {
   const f = ev.target.files[0]; if (!f) return;
   readExcelRows(f, rows => {
-    loadedWorks = rows.map(r => ({
-      name: pick(r, ['work name', 'work', 'कामाचे नाव', 'project', 'name']),
-      wo: pick(r, ['work order', 'wo', 'वर्क ऑर्डर', 'code', 'tender']),
-      date: pick(r, ['date', 'तारीख', 'वर्क डेट']),
-      tval: Number(pick(r, ['tender value', 'amount', 'रक्कम', 'estimate'], 500000)) || 500000,
-      tpct: Number(pick(r, ['%', 'percent', 'टक्के'], -5)) || 0
-    })).filter(w => w.name || w.wo);
-    populateWorkPicker();
-    if (loadedWorks.length) selectLoadedWork(0);
-    showToast(`✅ Bulk मध्ये ${loadedWorks.length} कामे अपलोड झाली!`);
+    let count = 0, firstKey = '';
+    rows.forEach((r, idx) => {
+      const name = pick(r, ['work name', 'work', 'कामाचे नाव', 'project', 'name']);
+      const wo = String(pick(r, ['work order', 'wo', 'वर्क ऑर्डर', 'code', 'tender'], 'WO-' + (idx+1))).trim();
+      if (!name && !wo) return;
+      if (!firstKey) firstKey = wo;
+      const existing = savedFolder[wo] || { mb: [], ex: [] };
+      savedFolder[wo] = {
+        meta: {
+          w_name: name || (existing.meta && existing.meta.w_name) || '',
+          w_contr: pick(r, ['contractor', 'ठेकेदार'], w_contr.value),
+          w_wo: wo,
+          w_date: String(pick(r, ['date', 'तारीख', 'वर्क डेट'], w_date.value)).slice(0,10),
+          w_billtype: pick(r, ['bill type', 'बिल प्रकार'], '1st RA Bill'),
+          w_billdate: w_billdate.value,
+          w_tval: Number(pick(r, ['tender value', 'amount', 'रक्कम', 'estimate'], 500000)) || 500000,
+          w_tpct: Number(pick(r, ['%', 'percent', 'टक्के'], -5)) || 0,
+          t_gst:18, t_sd:5, t_cess:1, t_ittds:2, t_gtds:2, t_roy:0, t_ins:0
+        },
+        mb: existing.mb || [], ex: existing.ex || [], netPay: existing.netPay || '₹0.00', billPct: existing.billPct || '0.00%'
+      };
+      count++;
+    });
+    if (firstKey) switchWork(firstKey);
+    showToast(`✅ ${count} Work Orders फोल्डरमध्ये सेव्ह झाले!`);
   });
 }
 
 function handleSingleBoq(ev) {
   const f = ev.target.files[0]; if (!f) return;
   readExcelRows(f, rows => {
-    const mapped = rows.map((r, i) => ({
-      no: pick(r, ['boq', 'item no', 'sr', 'क्र'], i + 1),
-      desc: pick(r, ['desc', 'particular', 'तपशील', 'कामाचे नाव', 'item']),
-      loc: pick(r, ['loc', 'ठिकाण', 'site'], ''),
-      n: pick(r, ['no', 'nos', 'नग'], 1),
-      l: pick(r, ['length', 'लांबी', 'l'], ''),
-      b: pick(r, ['breadth', 'width', 'रुंदी', 'b'], ''),
-      h: pick(r, ['height', 'depth', 'उंची', 'खोली', 'h'], ''),
-      unit: pick(r, ['unit', 'युनिट'], 'Cum'),
-      rate: pick(r, ['rate', 'दर'], 0)
-    })).filter(x => x.desc);
-    if (mapped.length) {
-      mbBody.innerHTML = '';
-      mapped.forEach(r => mbBody.appendChild(makeMbRowHtml(r)));
-      recalc();
-      showToast(`✅ ${mapped.length} BOQ / Abstract ओळी अपलोड झाल्या!`);
+    // Check if rows have Work Order No column for auto-matching across multiple works!
+    const hasWoCol = rows.length && Object.keys(rows[0]).some(k => ['work order', 'wo', 'वर्क ऑर्डर'].some(x => k.toLowerCase().includes(x)));
+    if (hasWoCol) {
+      const grouped = {};
+      rows.forEach((r, i) => {
+        const wo = String(pick(r, ['work order', 'wo', 'वर्क ऑर्डर'])).trim() || w_wo.value;
+        if (!grouped[wo]) grouped[wo] = [];
+        const item = {
+          no: pick(r, ['boq', 'item no', 'sr', 'क्र'], i + 1),
+          desc: pick(r, ['desc', 'particular', 'तपशील', 'item']),
+          loc: pick(r, ['loc', 'ठिकाण', 'site'], ''),
+          n: pick(r, ['no', 'nos', 'नग'], 1),
+          l: pick(r, ['length', 'लांबी', 'l'], ''),
+          b: pick(r, ['breadth', 'width', 'रुंदी', 'b'], ''),
+          h: pick(r, ['height', 'depth', 'उंची', 'खोली', 'h'], ''),
+          unit: pick(r, ['unit', 'युनिट'], 'Cum'),
+          rate: pick(r, ['rate', 'दर'], 0)
+        };
+        if (item.desc) grouped[wo].push(item);
+      });
+      Object.keys(grouped).forEach(wo => {
+        if (!savedFolder[wo]) savedFolder[wo] = getCurrentPayload();
+        savedFolder[wo].meta.w_wo = wo;
+        savedFolder[wo].mb = grouped[wo];
+      });
+      const firstWo = Object.keys(grouped)[0];
+      if (firstWo) switchWork(firstWo);
+      showToast(`✅ ${Object.keys(grouped).length} कामांचा Abstract आपोआप मॅच होऊन भरला!`);
+    } else {
+      const mapped = rows.map((r, i) => ({
+        no: pick(r, ['boq', 'item no', 'sr', 'क्र'], i + 1),
+        desc: pick(r, ['desc', 'particular', 'तपशील', 'कामाचे नाव', 'item']),
+        loc: pick(r, ['loc', 'ठिकाण', 'site'], ''),
+        n: pick(r, ['no', 'nos', 'नग'], 1),
+        l: pick(r, ['length', 'लांबी', 'l'], ''),
+        b: pick(r, ['breadth', 'width', 'रुंदी', 'b'], ''),
+        h: pick(r, ['height', 'depth', 'उंची', 'खोली', 'h'], ''),
+        unit: pick(r, ['unit', 'युनिट'], 'Cum'),
+        rate: pick(r, ['rate', 'दर'], 0)
+      })).filter(x => x.desc);
+      if (mapped.length) {
+        mbBody.innerHTML = '';
+        mapped.forEach(r => mbBody.appendChild(makeMbRowHtml(r)));
+        recalc();
+        showToast(`✅ ${mapped.length} Abstract ओळी या कामात भरल्या व सेव्ह झाल्या!`);
+      }
     }
   });
 }
@@ -406,7 +603,7 @@ function handleExtraExcel(ev) {
       exBody.innerHTML = '';
       mapped.forEach(r => exBody.appendChild(makeExRowHtml(r)));
       recalc();
-      showToast(`✅ ${mapped.length} Extra Items अपलोड झाले!`);
+      showToast(`✅ ${mapped.length} Extra Items भरले व सेव्ह झाले!`);
     }
   });
 }
@@ -487,7 +684,7 @@ function copyAbstract() {
   navigator.clipboard.writeText(txt).then(() => showToast('✅ संपूर्ण Abstract Copy झाला!'));
 }
 
-function recalc() {
+function recalc(skipSave=false) {
   let mbSum = 0;
   document.querySelectorAll('#mbBody tr').forEach(tr => {
     const ins = tr.querySelectorAll('input');
@@ -542,48 +739,30 @@ function recalc() {
   a_roy.textContent = fmt(roy);
   a_ins.textContent = fmt(ins);
   a_netpay.textContent = fmt(netPay);
-  saveState();
+  if (!skipSave) saveCurrentWorkToFolder(true);
 }
 
-function saveState() {
-  const mb = [...document.querySelectorAll('#mbBody tr')].map(tr => {
-    const i = tr.querySelectorAll('input');
-    return {no:i[0].value, desc:i[1].value, loc:i[2].value, n:i[3].value, l:i[4].value, b:i[5].value, h:i[6].value, unit:i[7].value, rate:i[8].value};
-  });
-  const ex = [...document.querySelectorAll('#exBody tr')].map(tr => {
-    const i = tr.querySelectorAll('input');
-    return {no:i[0].value, desc:i[1].value, n:i[2].value, l:i[3].value, b:i[4].value, h:i[5].value, unit:i[6].value, rate:i[7].value};
-  });
-  const meta = {w_name:w_name.value, w_contr:w_contr.value, w_wo:w_wo.value, w_date:w_date.value, w_billtype:w_billtype.value, w_billdate:w_billdate.value, w_tval:w_tval.value, w_tpct:w_tpct.value};
-  localStorage.setItem(KEY, JSON.stringify({mb, ex, meta, loadedWorks}));
-}
-
-function loadState() {
-  let d = defaultData;
+function init() {
   try {
-    const saved = localStorage.getItem(KEY);
-    if (saved) {
-      const p = JSON.parse(saved);
-      d = p;
-      if (p.loadedWorks) { loadedWorks = p.loadedWorks; populateWorkPicker(); }
-      if (p.meta) Object.keys(p.meta).forEach(k => { if (document.getElementById(k)) document.getElementById(k).value = p.meta[k]; });
+    const raw = localStorage.getItem(FOLDER_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      savedFolder = parsed.savedFolder || {};
+      activeWorkKey = parsed.activeWorkKey || Object.keys(savedFolder)[0] || '';
     }
   } catch(e) {}
-  mbBody.innerHTML = '';
-  (d.mb || defaultData.mb).forEach(r => mbBody.appendChild(makeMbRowHtml(r)));
-  exBody.innerHTML = '';
-  (d.ex || defaultData.ex).forEach(r => exBody.appendChild(makeExRowHtml(r)));
-  recalc();
-}
-
-function resetAll() {
-  if (confirm('तुम्हाला खरोखर नवीन बिल सुरू करायचे आहे का?')) {
-    localStorage.removeItem(KEY);
-    location.reload();
+  if (activeWorkKey && savedFolder[activeWorkKey]) {
+    switchWork(activeWorkKey);
+  } else {
+    mbBody.innerHTML = '';
+    sampleMb.forEach(r => mbBody.appendChild(makeMbRowHtml(r)));
+    exBody.innerHTML = '';
+    sampleEx.forEach(r => exBody.appendChild(makeExRowHtml(r)));
+    recalc();
   }
 }
 
-loadState();
+init();
 </script>
 </body>
 </html>
